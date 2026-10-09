@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0}</style>
+<title>Đọc PDF song ngữ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Layout: slim sticky toolbar, one centered reading column, pages stacked under a mono page marker.
+   Palette: cool paper neutrals tinted toward a deep teal accent. Type: Plex Sans UI, Source Serif reading text, Plex Mono labels. */
+:root {
+  --bg: #F3F6F6;
+  --surface: #FFFFFF;
+  --fg: #1A2326;
+  --muted: #5B686C;
+  --line: #D6DEDF;
+  --accent: #0F6E63;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #DCEEEB;
+  --warn-bg: #FFF1CC;
+  --warn-fg: #6A4B00;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-read: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101618;
+    --surface: #172023;
+    --fg: #E3E9EA;
+    --muted: #9AA8AC;
+    --line: #2A373B;
+    --accent: #5CC7B6;
+    --accent-fg: #0B1A18;
+    --accent-soft: #1B3A36;
+    --warn-bg: #3A2F12;
+    --warn-fg: #F1D58A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101618;
+  --surface: #172023;
+  --fg: #E3E9EA;
+  --muted: #9AA8AC;
+  --line: #2A373B;
+  --accent: #5CC7B6;
+  --accent-fg: #0B1A18;
+  --accent-soft: #1B3A36;
+  --warn-bg: #3A2F12;
+  --warn-fg: #F1D58A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: .4rem .8rem; cursor: pointer; line-height: 1.2;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 500; }
+.btn.small { padding: .25rem .55rem; font-size: .78rem; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 60rem; margin-inline: auto; padding: .6rem 16px; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.brand { font-weight: 600; letter-spacing: .01em; }
+.fname { flex: 1 1 10rem; min-width: 0; color: var(--muted); font-family: var(--font-mono); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.chk { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; cursor: pointer; }
+.chk input { accent-color: var(--accent); width: 1rem; height: 1rem; }
+.sizes { display: inline-flex; gap: .25rem; }
+
+.wrap { max-width: 46rem; margin-inline: auto; padding-inline: 16px; }
+
+.drop { margin-block: 2rem 1rem; padding: 1.5rem; background: var(--surface); border: 1.5px dashed var(--line); border-radius: 10px; }
+body.dragging .drop { border-color: var(--accent); background: var(--accent-soft); }
+.drop h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .5rem; font-weight: 600; text-wrap: balance; }
+.drop p { margin: 0 0 .75rem; color: var(--muted); max-width: 40rem; }
+.drop .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+
+.status { margin-block: .75rem; font-size: .85rem; color: var(--muted); }
+.status.err { background: var(--warn-bg); color: var(--warn-fg); padding: .55rem .75rem; border-radius: 6px; }
+.note { background: var(--accent-soft); border-radius: 6px; padding: .6rem .8rem; font-size: .85rem; margin-block: .75rem; }
+.note b { font-weight: 600; }
+
+.outline { margin-block: .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.outline summary { padding: .5rem .8rem; cursor: pointer; font-size: .85rem; font-weight: 500; }
+.olist { display: flex; flex-direction: column; align-items: flex-start; padding: 0 .8rem .6rem; max-height: 16rem; overflow-y: auto; font-family: var(--font-read); }
+.olink { background: none; border: 0; padding: .15rem 0; text-align: left; cursor: pointer; color: var(--accent); font-size: .92rem; }
+.olink:hover { text-decoration: underline; }
+.olink.l2 { padding-left: 1rem; }
+.olink.l3 { padding-left: 2rem; }
+
+.reader { max-width: 44rem; margin-inline: auto; padding: .5rem 16px 4rem; font-family: var(--font-read); font-size: var(--read-size, 18px); line-height: 1.65; }
+.page { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); scroll-margin-top: 4.5rem; }
+.pagebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; font-family: var(--font-ui); font-size: .8rem; color: var(--muted); }
+.pagebar .num { font-family: var(--font-mono); letter-spacing: .04em; }
+.pagebar .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
+.reader h2, .reader h3, .reader h4 { font-weight: 600; line-height: 1.28; margin: 1.3em 0 .5em; text-wrap: balance; scroll-margin-top: 4.5rem; }
+.reader h2 { font-size: 1.45em; }
+.reader h3 { font-size: 1.2em; }
+.reader h4 { font-size: 1.05em; }
+.reader p { margin: 0 0 .9em; }
+.tablewrap { overflow-x: auto; margin: 0 0 1.1em; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.reader table { border-collapse: collapse; min-width: 100%; font-family: var(--font-ui); font-size: .82em; line-height: 1.45; }
+.reader td, .reader th { padding: .45em .7em; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; text-align: left; min-width: 6rem; }
+.reader th { background: var(--accent-soft); font-weight: 600; }
+.reader tr:last-child td { border-bottom: 0; }
+.reader td:last-child, .reader th:last-child { border-right: 0; }
+.pg-empty { font-family: var(--font-ui); font-style: italic; color: var(--muted); font-size: .9rem; margin: 0 0 .9em; }
+.orig { margin: 0 0 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.orig canvas { display: block; max-width: 100%; height: auto; }
+.orig .msg { padding: .75rem; color: #444; font-family: var(--font-ui); font-size: .85rem; }
+
+@media (max-width: 520px) {
+  .drop { padding: 1.1rem; }
+}
+</style>
+
+</head>
+<body>
+<header class="bar" translate="no">
+  <div class="bar-in">
+    <div class="brand">Đọc PDF song ngữ</div>
+    <div class="fname" id="fname"></div>
+    <div class="tools" id="tools" hidden>
+      <button type="button" class="btn small" id="btnOpen2">Chọn PDF khác</button>
+      <label class="chk" for="optHF"><input type="checkbox" id="optHF" checked> Ẩn đầu/chân trang lặp lại</label>
+      <span class="sizes">
+        <button type="button" class="btn small" id="fSmall" aria-label="Giảm cỡ chữ">A−</button>
+        <button type="button" class="btn small" id="fBig" aria-label="Tăng cỡ chữ">A+</button>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="drop" id="intro" translate="no">
+    <h1>Thả file PDF vào đây để đọc và dịch</h1>
+    <p>Trang trích chữ từ PDF và hiển thị thành văn bản tiếng Anh. Sau đó bạn dùng thanh dịch của Chrome để chuyển Vietnamese hoặc English bất cứ lúc nào.</p>
+    <p>File được xử lý ngay trong trình duyệt của bạn, không tải lên đâu cả.</p>
+    <div class="row">
+      <button type="button" class="btn primary" id="btnOpen">Chọn file PDF</button>
+      <button type="button" class="btn" id="btnSample">Xem thử bằng đoạn mẫu</button>
+    </div>
+  </section>
+
+  <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+
+  <div class="status" id="status" role="status" aria-live="polite" translate="no"></div>
+
+  <div class="note" id="note" translate="no" hidden>
+    <b>Cách dịch:</b> bấm biểu tượng dịch trên thanh địa chỉ Chrome, chọn Vietnamese để dịch, bấm English để xem lại bản gốc. Chỉ phần văn bản bên dưới được dịch, các nút điều khiển giữ nguyên.
+    Bảng có thể bị tách dòng khi trích chữ, bấm <b>Xem trang gốc</b> ở từng trang để đối chiếu.
+  </div>
+
+  <details class="outline" id="outline" hidden>
+    <summary><span translate="no">Mục lục theo tiêu đề (<span id="outlineCount">0</span>)</span></summary>
+    <div class="olist" id="olist" lang="en"></div>
+  </details>
+</main>
+
+<article class="reader" id="reader" lang="en"></article>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  document.documentElement.lang = 'en';
+
+  var WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { model: null, pdf: null, hide: true };
+
+  var LS = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* ---------- font size ---------- */
+  var readSize = parseInt(LS.get('readSize'), 10) || 18;
+  function applySize() {
+    readSize = Math.min(28, Math.max(14, readSize));
+    document.documentElement.style.setProperty('--read-size', readSize + 'px');
+    LS.set('readSize', String(readSize));
+  }
+  applySize();
+  $('fSmall').addEventListener('click', function () { readSize -= 1; applySize(); });
+  $('fBig').addEventListener('click', function () { readSize += 1; applySize(); });
+
+  /* ---------- status ---------- */
+  function setStatus(msg, kind) {
+    var s = $('status');
+    s.textContent = msg || '';
+    s.className = 'status' + (kind === 'err' ? ' err' : '');
+  }
+
+  /* ---------- extraction ---------- */
+  var MARK = /^(?:\(?[A-Za-z0-9]{1,3}[.)]|[•●■▪◦○–—-]|\d+(?:\.\d+)+)$/;
+  var ITEM_START = /^(?:[•●■▪◦○–—-]\s|\(?[A-Za-z0-9]{1,3}[.)]\s|\d+(?:\.\d+)+\s)/;
+
+  function extractLines(tc) {
+    var items = [];
+    tc.items.forEach(function (it) {
+      if (typeof it.str !== 'string' || !it.str.length) return;
+      var t = it.transform;
+      var size = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
+      items.push({ s: it.str, x: t[4], y: t[5], w: it.width || 0, size: size });
+    });
+    items.sort(function (a, b) { return (b.y - a.y) || (a.x - b.x); });
+
+    var rows = [];
+    items.forEach(function (it) {
+      var last = rows[rows.length - 1];
+      if (last && Math.abs(last.y - it.y) <= Math.max(2, last.size * 0.45)) {
+        last.items.push(it);
+        last.size = Math.max(last.size, it.size);
+      } else {
+        rows.push({ y: it.y, size: it.size, items: [it] });
+      }
+    });
+
+    var lines = [];
+    rows.forEach(function (r) {
+      r.items.sort(function (a, b) { return a.x - b.x; });
+      var segs = [], segX = [], cur = '', curX = null, prevEnd = null;
+      var x0 = r.items[0].x, x1 = x0, sizeAcc = {};
+      r.items.forEach(function (it) {
+        if (prevEnd !== null) {
+          var gap = it.x - prevEnd;
+          if (gap > r.size * 2.2) {
+            segs.push(cur.trim()); segX.push(curX); cur = ''; curX = null;
+          } else if (gap > r.size * 0.12 && !/\s$/.test(cur) && !/^\s/.test(it.s)) {
+            cur += ' ';
+          }
+        }
+        if (curX === null) curX = it.x;
+        cur += it.s;
+        prevEnd = it.x + it.w;
+        if (prevEnd > x1) x1 = prevEnd;
+        var k = Math.round(it.size * 2) / 2;
+        sizeAcc[k] = (sizeAcc[k] || 0) + it.s.length;
+      });
+      segs.push(cur.trim()); segX.push(curX);
+
+      var cs = [], cx = [];
+      segs.forEach(function (s, i) { if (s) { cs.push(s); cx.push(segX[i]); } });
+      if (!cs.length) return;
+      if (cs.length === 2 && MARK.test(cs[0])) { cs = [cs[0] + ' ' + cs[1]]; cx = [cx[0]]; }
+
+      var dom = r.size, best = -1;
+      Object.keys(sizeAcc).forEach(function (k) { if (sizeAcc[k] > best) { best = sizeAcc[k]; dom = +k; } });
+      lines.push({ y: r.y, size: dom, x0: x0, x1: x1, segs: cs, segX: cx, text: cs.join(' ') });
+    });
+    return lines;
+  }
+
+  function lineKey(t) { return t.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim(); }
+
+  function markHeaderFooter(pagesLines) {
+    var N = pagesLines.length;
+    if (N < 3) return;
+    var counts = {};
+    function edges(lines) { return lines.slice(0, 2).concat(lines.slice(-2)); }
+    pagesLines.forEach(function (lines) {
+      var seen = {};
+      edges(lines).forEach(function (l) { seen[lineKey(l.text)] = 1; });
+      Object.keys(seen).forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
+    });
+    var th = Math.max(3, Math.ceil(N * 0.5));
+    pagesLines.forEach(function (lines) {
+      edges(lines).forEach(function (l) { if (counts[lineKey(l.text)] >= th) l.hf = true; });
+    });
+  }
+
+  function bodySizeOf(pagesLines) {
+    var acc = {};
+    pagesLines.forEach(function (lines) {
+      lines.forEach(function (l) {
+        var k = Math.round(l.size * 2) / 2;
+        acc[k] = (acc[k] || 0) + l.text.length;
+      });
+    });
+    var body = 11, best = -1;
+    Object.keys(acc).forEach(function (k) { if (acc[k] > best) { best = acc[k]; body = +k; } });
+    return body;
+  }
+
+  function buildBlocks(lines, body) {
+    var blocks = [], para = null, rows = null, prev = null;
+    var maxW = 1;
+    lines.forEach(function (l) { if (l.segs.length === 1) maxW = Math.max(maxW, l.x1 - l.x0); });
+
+    function flush() {
+      if (para) { blocks.push({ type: 'p', text: para }); para = null; }
+      if (rows) { blocks.push({ type: 'table', rows: rows.map(function (r) { return r.cells; }) }); rows = null; }
+    }
+
+    lines.forEach(function (l) {
+      if (l.hf) { flush(); blocks.push({ type: 'p', text: l.text, hf: true }); prev = null; return; }
+
+      if (l.segs.length >= 2) {
+        if (para) { blocks.push({ type: 'p', text: para }); para = null; }
+        if (!rows) rows = [];
+        rows.push({ cells: l.segs.slice(), xs: l.segX.slice(), y: l.y, size: l.size });
+        prev = l;
+        return;
+      }
+
+      var text = l.text, size = l.size;
+
+      if (rows) {
+        var lastRow = rows[rows.length - 1];
+        var tight = (lastRow.y - l.y) < size * 1.7 && (lastRow.y - l.y) > 0;
+        var col = -1, bestD = size * 1.5;
+        if (tight) {
+          lastRow.xs.forEach(function (x, i) {
+            var d = Math.abs(x - l.x0);
+            if (d <= bestD) { bestD = d; col = i; }
+          });
+        }
+        if (col >= 0) {
+          lastRow.cells[col] += ' ' + text;
+          lastRow.y = l.y;
+          prev = l;
+          return;
+        }
+        flush();
+      }
+
+      var isHeading = size >= body * 1.12 && text.length <= 150 && !/[.;,]$/.test(text);
+      if (isHeading) {
+        flush();
+        var level = size >= body * 1.6 ? 1 : (size >= body * 1.3 ? 2 : 3);
+        var lastB = blocks[blocks.length - 1];
+        if (lastB && lastB.type === 'h' && lastB.size === size && prev && prev.isHead && (prev.y - l.y) < size * 1.8) {
+          lastB.text += ' ' + text;
+        } else {
+          blocks.push({ type: 'h', level: level, text: text, size: size });
+        }
+        l.isHead = true;
+        prev = l;
+        return;
+      }
+
+      var newPara = !para;
+      if (para && prev) {
+        var gap = prev.y - l.y;
+        if (prev.isHead || gap > prev.size * 1.65) newPara = true;
+        else if (ITEM_START.test(text)) newPara = true;
+        else if ((prev.x1 - prev.x0) < maxW * 0.6 && /[.:;!?]$/.test(prev.text)) newPara = true;
+      }
+      if (newPara) {
+        flush();
+        para = text;
+      } else if (/[A-Za-z]-$/.test(para) && /^[a-z]/.test(text)) {
+        para = para.slice(0, -1) + text;
+      } else {
+        para += ' ' + text;
+      }
+      prev = l;
+    });
+    flush();
+    return blocks;
+  }
+
+  /* ---------- rendering ---------- */
+  function visibleBlocks(pg) {
+    return pg.blocks.filter(function (b) { return !(b.hf && state.hide); });
+  }
+
+  function pageText(pg) {
+    return visibleBlocks(pg).map(function (b) {
+      return b.type === 'table' ? b.rows.map(function (r) { return r.join('\t'); }).join('\n') : b.text;
+    }).join('\n\n');
+  }
+
+  function blockEl(b, outline) {
+    if (b.type === 'h') {
+      var h = document.createElement('h' + (b.level + 1));
+      h.textContent = b.text;
+      outline.push({ el: h, text: b.text, level: b.level });
+      return h;
+    }
+    if (b.type === 'table') {
+      var cols = 0;
+      b.rows.forEach(function (r) { cols = Math.max(cols, r.length); });
+      var wrap = document.createElement('div');
+      wrap.className = 'tablewrap';
+      var tbl = document.createElement('table');
+      b.rows.forEach(function (r, ri) {
+        var tr = document.createElement('tr');
+        for (var c = 0; c < cols; c++) {
+          var cell = document.createElement(ri === 0 && b.rows.length >= 3 ? 'th' : 'td');
+          cell.textContent = r[c] || '';
+          tr.appendChild(cell);
+        }
+        tbl.appendChild(tr);
+      });
+      wrap.appendChild(tbl);
+      return wrap;
+    }
+    var p = document.createElement('p');
+    p.textContent = b.text;
+    return p;
+  }
+
+  function flash(btn, msg) {
+    var old = btn.getAttribute('data-label') || btn.textContent;
+    btn.setAttribute('data-label', old);
+    btn.textContent = msg;
+    setTimeout(function () { btn.textContent = old; }, 1600);
+  }
+
+  function copyText(text, btn) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      flash(btn, ok ? 'Đã sao chép' : 'Không sao chép được');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash(btn, 'Đã sao chép'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  async function showOriginal(n, box, btn) {
+    if (!box.hidden) { box.hidden = true; btn.textContent = 'Xem trang gốc'; return; }
+    box.hidden = false;
+    btn.textContent = 'Ẩn trang gốc';
+    if (box.getAttribute('data-done')) return;
+    var msg = document.createElement('div');
+    msg.className = 'msg';
+    msg.textContent = 'Đang vẽ trang…';
+    box.appendChild(msg);
+    try {
+      var page = await state.pdf.getPage(n);
+      var vp = page.getViewport({ scale: 1.5 });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      box.textContent = '';
+      box.appendChild(canvas);
+      box.setAttribute('data-done', '1');
+    } catch (e) {
+      msg.textContent = 'Không vẽ được trang này.';
+    }
+  }
+
+  function render() {
+    var reader = $('reader');
+    reader.textContent = '';
+    var outline = [];
+    state.model.pages.forEach(function (pg) {
+      var sec = document.createElement('section');
+      sec.className = 'page';
+      sec.id = 'pg' + pg.n;
+
+      var bar = document.createElement('div');
+      bar.className = 'pagebar';
+      bar.setAttribute('translate', 'no');
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = 'TRANG ' + pg.n + ' / ' + state.model.pages.length;
+      var acts = document.createElement('span');
+      acts.className = 'acts';
+
+      var orig = document.createElement('div');
+      orig.className = 'orig';
+      orig.hidden = true;
+      orig.setAttribute('translate', 'no');
+
+      if (state.pdf) {
+        var bo = document.createElement('button');
+        bo.type = 'button';
+        bo.className = 'btn small';
+        bo.textContent = 'Xem trang gốc';
+        bo.addEventListener('click', function () { showOriginal(pg.n, orig, bo); });
+        acts.appendChild(bo);
+      }
+      var bc = document.createElement('button');
+      bc.type = 'button';
+      bc.className = 'btn small';
+      bc.textContent = 'Sao chép văn bản';
+      bc.addEventListener('click', function () { copyText(pageText(pg), bc); });
+      acts.appendChild(bc);
+
+      bar.appendChild(num);
+      bar.appendChild(acts);
+      sec.appendChild(bar);
+      sec.appendChild(orig);
+
+      var blocks = visibleBlocks(pg);
+      if (!blocks.length) {
+        var em = document.createElement('p');
+        em.className = 'pg-empty';
+        em.setAttribute('translate', 'no');
+        em.textContent = 'Trang này không có chữ trích được (có thể là ảnh scan). Bấm Xem trang gốc để đọc.';
+        sec.appendChild(em);
+      } else {
+        blocks.forEach(function (b) { sec.appendChild(blockEl(b, outline)); });
+      }
+      reader.appendChild(sec);
+    });
+    buildOutline(outline);
+  }
+
+  function buildOutline(items) {
+    var box = $('outline'), list = $('olist');
+    list.textContent = '';
+    if (items.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+    $('outlineCount').textContent = String(items.length);
+    items.slice(0, 300).forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'olink l' + it.level;
+      b.textContent = it.text;
+      b.addEventListener('click', function () { it.el.scrollIntoView({ block: 'start' }); });
+      list.appendChild(b);
+    });
+  }
+
+  function loadModel(model, pdf, label) {
+    state.model = model;
+    state.pdf = pdf;
+    $('fname').textContent = label;
+    $('fname').title = label;
+    $('intro').hidden = true;
+    $('tools').hidden = false;
+    $('note').hidden = false;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- open a PDF ---------- */
+  var busy = false;
+  async function openFile(file) {
+    if (!file || busy) return;
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+      setStatus('Đây không phải file PDF. Hãy chọn file có đuôi .pdf.', 'err');
+      return;
+    }
+    if (!window.pdfjsLib) {
+      setStatus('Không tải được thư viện đọc PDF. Hãy tải lại trang và thử lại.', 'err');
+      return;
+    }
+    busy = true;
+    try {
+      setStatus('Đang mở ' + file.name + '…');
+      var buf = await file.arrayBuffer();
+      pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_URL;
+      var pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      var pagesLines = [];
+      for (var n = 1; n <= pdf.numPages; n++) {
+        setStatus('Đang đọc trang ' + n + ' / ' + pdf.numPages + '…');
+        var page = await pdf.getPage(n);
+        var tc = await page.getTextContent();
+        pagesLines.push(extractLines(tc));
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+      markHeaderFooter(pagesLines);
+      var body = bodySizeOf(pagesLines);
+      var chars = 0;
+      var pages = pagesLines.map(function (lines, i) {
+        lines.forEach(function (l) { chars += l.text.length; });
+        return { n: i + 1, blocks: buildBlocks(lines, body) };
+      });
+      loadModel({ pages: pages }, pdf, file.name);
+      if (chars < pdf.numPages * 40) {
+        setStatus('File này gần như không có lớp chữ nên không dịch được. Đây có thể là bản scan, cần OCR trước.', 'err');
+      } else {
+        setStatus('Đã đọc ' + pdf.numPages + ' trang.');
+      }
+    } catch (e) {
+      var pw = e && e.name === 'PasswordException';
+      setStatus(pw ? 'File PDF này đặt mật khẩu. Hãy mở khóa rồi thử lại.' : 'Không đọc được file này. Hãy thử file PDF khác.', 'err');
+    } finally {
+      busy = false;
+    }
+  }
+
+  /* ---------- sample (own wording, not guideline text) ---------- */
+  function sampleModel() {
+    return {
+      pages: [
+        { n: 1, blocks: [
+          { type: 'h', level: 1, text: 'Overview of the five modules' },
+          { type: 'p', text: 'A registration dossier in CTD format is divided into five modules. Module 1 contains regional administrative information and prescribing information, and each regulatory authority defines its content. Modules 2 to 5 follow a common structure.' },
+          { type: 'table', rows: [
+            ['Module', 'Content'],
+            ['2', 'Summaries and overviews of the quality, nonclinical and clinical data'],
+            ['3', 'Quality: drug substance and drug product'],
+            ['4', 'Nonclinical study reports'],
+            ['5', 'Clinical study reports, including bioequivalence studies']
+          ] }
+        ] },
+        { n: 2, blocks: [
+          { type: 'h', level: 2, text: 'Where bioequivalence data are filed' },
+          { type: 'p', text: 'Reports of comparative bioavailability and bioequivalence studies are placed in Module 5, section 5.3.1.2. Dissolution profiles and batch information that support the study are described in Module 3.' },
+          { type: 'p', text: 'Before submission, check that the batch numbers and the formulation used in the study match the quality sections of the dossier.' }
+        ] }
+      ]
+    };
+  }
+
+  /* ---------- wiring ---------- */
+  var fileInput = $('file');
+  function pick() { fileInput.click(); }
+  $('btnOpen').addEventListener('click', pick);
+  $('btnOpen2').addEventListener('click', pick);
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    openFile(f);
+  });
+  $('btnSample').addEventListener('click', function () {
+    loadModel(sampleModel(), null, 'Đoạn mẫu (không phải file PDF của bạn)');
+    setStatus('Đang xem đoạn mẫu ngắn để thử chức năng dịch.');
+  });
+  $('optHF').addEventListener('change', function (e) {
+    state.hide = e.target.checked;
+    if (state.model) {
+      var y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+    }
+  });
+
+  var dragDepth = 0;
+  document.addEventListener('dragenter', function (e) { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('dragleave', function () { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('dragging');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) openFile(f);
+  });
+})();
+</script>
+
+</body>
+</html>
