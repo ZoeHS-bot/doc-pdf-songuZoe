@@ -189,7 +189,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
   <div class="note" id="note" translate="no" hidden>
     <b>Cách dịch:</b> bấm biểu tượng dịch trên thanh địa chỉ Chrome, chọn Vietnamese để dịch, bấm tên ngôn ngữ gốc để xem lại bản gốc. Chỉ phần văn bản bên dưới được dịch, các nút điều khiển giữ nguyên.
     Bảng có thể bị tách dòng khi trích chữ, bấm <b>Xem trang gốc</b> ở từng trang để đối chiếu.
-    <span id="noteOcr" hidden><b>Trang OCR:</b> máy có thể đọc nhầm, nhất là chữ số, dấu thập phân, đơn vị (µg, mg) và ký hiệu (≤, ±). Hãy đối chiếu trang gốc trước khi dùng số liệu.</span>
+    <span id="noteOcr" hidden><b>Trang OCR:</b> máy có thể đọc nhầm, nhất là chữ số, dấu thập phân, đơn vị (µg, mg) và ký hiệu (≥, ≤, ±). Hãy đối chiếu trang gốc trước khi dùng số liệu.</span>
   </div>
 
   <details class="outline" id="outline" hidden>
@@ -285,7 +285,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       r.items.forEach(function (it) {
         if (prevEnd !== null) {
           var gap = it.x - prevEnd;
-          if (gap > r.size * 2.2) {
+          if (gap > r.size * 2.2 || it.cell) {
             segs.push(cur.trim()); segX.push(curX); cur = ''; curX = null;
           } else if (gap > r.size * 0.12 && !/\s$/.test(cur) && !/^\s/.test(it.s)) {
             cur += ' ';
@@ -381,6 +381,8 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     });
   }
 
+  function isCaps(t) { return /\p{Lu}{3}/u.test(t) && !/\p{Ll}/u.test(t); }
+
   function buildBlocks(lines, body) {
     /* Letter heights measured from a scan vary a little, so allow more slack there. */
     var ocr = lines.length > 0 && !!lines[0].ocr;
@@ -392,6 +394,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 
     function flush() {
       if (para) { blocks.push({ type: 'p', text: para }); para = null; }
+      if (rows && ocr && rows.length === 1) { blocks.push({ type: 'p', text: rows[0].cells.join(' ') }); rows = null; }
       if (rows) { blocks.push({ type: 'table', rows: ocr ? alignRows(rows) : rows.map(function (r) { return r.cells; }) }); rows = null; }
     }
 
@@ -418,6 +421,9 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
             if (d <= bestD) { bestD = d; col = i; }
           });
         }
+        /* A line that runs on under the next column is text after the table, not part of a cell. */
+        if (ocr && col >= 0 && col < lastRow.xs.length - 1 && l.x1 > lastRow.xs[col + 1]) col = -1;
+        if (ocr && col === 0 && /^[\p{Lu}\d]/u.test(text) && l.x1 - l.x0 > maxW * 0.5) col = -1;
         if (col >= 0) {
           lastRow.cells[col] += ' ' + text;
           lastRow.y = l.y;
@@ -447,6 +453,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
         var gap = prev.y - l.y;
         if (prev.isHead || l.leader || prev.leader || gap > prev.size * 1.65) newPara = true;
         else if (ITEM_START.test(text)) newPara = true;
+        else if (ocr && isCaps(prev.text) && !isCaps(text)) newPara = true;
         else if ((prev.x1 - prev.x0) < maxW * 0.6 && /[.:;!?]$/.test(prev.text)) newPara = true;
       }
       if (newPara) {
@@ -596,6 +603,13 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       badge.className = 'badge' + (low ? ' low' : '');
       badge.textContent = 'OCR, độ tin cậy ' + Math.round(pg.conf) + '%' + (low ? ', nên đối chiếu' : '');
       acts.appendChild(badge);
+      if (pg.stamps) {
+        var st = document.createElement('span');
+        st.className = 'badge';
+        st.textContent = 'Đã bỏ con dấu';
+        st.title = 'Con dấu không được đưa vào văn bản. Dấu […] là chỗ chữ bị con dấu che. Bấm Xem trang gốc để xem.';
+        acts.appendChild(st);
+      }
     }
     if (state.pdf) {
       acts.appendChild(button('Xem trang gốc', function (b) { showOriginal(pg, orig, b); }));
@@ -702,7 +716,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
   /* ---------- OCR for scanned pages ---------- */
   var TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/';
   var TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0';
-  var OCR_DPI = 300, OCR_MAX_PIXELS = 14e6;
+  var OCR_DPI = 400, OCR_MAX_PIXELS = 14e6;
 
   /* Share of the page covered by pictures. A scan is a page that is mostly one picture,
      even when software later stamped a text header or page number on it. */
@@ -756,9 +770,9 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
      words: common short words, without accents, used to recognise the language. */
   var LANGS = {
     eng: { name: 'Tiếng Anh', bcp: 'en', words: 'the of and to in is for with be are this that or by should from' },
-    bul: { name: 'Tiếng Bulgaria', bcp: 'bg', cyr: true, words: 'на за се от да при са или със не може които след до това' },
-    rus: { name: 'Tiếng Nga', bcp: 'ru', cyr: true, words: 'и для не при или по что с как из может следует применения быть это' },
-    ukr: { name: 'Tiếng Ukraina', bcp: 'uk', cyr: true, words: 'та для не при або що з як із може слід застосування бути це від' },
+    bul: { name: 'Tiếng Bulgaria', bcp: 'bg', cyr: true, words: 'на за се от да са със може които след до това трябва е като един една' },
+    rus: { name: 'Tiếng Nga', bcp: 'ru', cyr: true, words: 'для что как из может следует применения быть это его их также у к' },
+    ukr: { name: 'Tiếng Ukraina', bcp: 'uk', cyr: true, words: 'та для або що з як із слід застосування бути це від є або у' },
     deu: { name: 'Tiếng Đức', bcp: 'de', words: 'der die und das ist von mit fur den oder bei nicht werden wird eine zu' },
     fra: { name: 'Tiếng Pháp', bcp: 'fr', words: 'le la les des et du une est pour dans ou par sur chez avec en' },
     spa: { name: 'Tiếng Tây Ban Nha', bcp: 'es', words: 'el la los las de y en que con por para una se del es como' },
@@ -849,49 +863,364 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     });
     made.then(function (w) { if (job.ended) w.terminate(); else job.workers.push(w); }, function () {});
     var w = await withTimeout(Promise.race([made, broken]), 120000);
-    /* 3 = find text blocks and tables on the page; the library's own default (6) garbles ruled tables. */
-    await w.setParameters({ tessedit_pageseg_mode: '3', user_defined_dpi: String(OCR_DPI) });
+    await setLangs(w, langs);
     return w;
   }
 
-  /* Read one page at one rotation. */
-  async function readAt(worker, page, rot) {
+  /* Where there is ink, on a grid of K x K pixel cells. */
+  function inkGrid(canvas, K) {
+    var W = canvas.width, w = Math.floor(W / K), h = Math.floor(canvas.height / K), ink = new Uint8Array(w * h);
+    var px = canvas.getContext('2d').getImageData(0, 0, W, canvas.height).data;
+    var xEnd = Math.floor(w * K), yEnd = Math.floor(h * K);
+    for (var y = 0; y < yEnd; y++) {
+      var row = Math.min(h - 1, (y / K) | 0) * w;
+      for (var x = 0; x < xEnd; x++) {
+        var p = (y * W + x) * 4;
+        if (px[p] + px[p + 1] + px[p + 2] < 400) ink[row + Math.min(w - 1, (x / K) | 0)] = 1;
+      }
+    }
+    return { w: w, h: h, ink: ink };
+  }
+
+  /* The turn, in radians, that puts a slightly tilted scan straight: at the right angle the ink gathers in the fewest rows. */
+  function tiltOf(canvas) {
+    var g = inkGrid(canvas, 4), xs = [], ys = [], i;
+    for (i = 0; i < g.ink.length; i++) if (g.ink[i]) { xs.push(i % g.w - g.w / 2); ys.push((i / g.w) | 0); }
+    if (xs.length < 500) return 0;
+    var best = 0, top = 0, size = g.h + g.w;
+    for (var a = -25; a <= 25; a++) {
+      var t = Math.tan(a / 10 * Math.PI / 180), rows = new Float64Array(size), sum = 0;
+      for (i = 0; i < xs.length; i++) rows[(ys[i] - xs[i] * t + g.w / 4) | 0]++;
+      for (i = 0; i < size; i++) sum += rows[i] * rows[i];
+      if (sum > top) { top = sum; best = a; }
+    }
+    if (Math.abs(best) < 2) return 0;
+    return -best / 10 * Math.PI / 180;
+  }
+
+  /* Blank out round seals. A seal shows up as a circle whose line is mostly inked all the way
+     round, with little ink just outside it. Lines of text that run into it are kept. */
+  function eraseSeals(canvas) {
+    var K = canvas.width / 414, g = inkGrid(canvas, K), w = g.w, h = g.h, ink = g.ink, R0 = 24, R1 = 54, N = 60;
+    var pts = [], i, r, acc = [], found = [];
+    for (i = 0; i < ink.length; i++) if (ink[i]) pts.push(i);
+    if (pts.length > w * h * 0.35) return found;                /* photograph or dark page */
+    for (r = R0; r <= R1; r++) {
+      var a = new Uint8Array(w * h), dx = [], dy = [];
+      for (i = 0; i < N; i++) {
+        dx.push(Math.round(r * Math.cos(2 * Math.PI * i / N)));
+        dy.push(Math.round(r * Math.sin(2 * Math.PI * i / N)));
+      }
+      for (var p = 0; p < pts.length; p++) {
+        var x = pts[p] % w, y = (pts[p] / w) | 0;
+        for (i = 0; i < N; i++) {
+          var X = x - dx[i], Y = y - dy[i];
+          if (X >= 0 && Y >= 0 && X < w && Y < h) a[Y * w + X]++;
+        }
+      }
+      acc[r] = a;
+    }
+    function score(rad, at) { return (Math.max(acc[rad][at], acc[rad + 1][at]) - acc[rad + 4][at]) / N; }
+    for (var turn = 0; turn < 3; turn++) {
+      var top = 0, best = 0, bestR = 0;
+      for (r = R0; r + 4 <= R1; r++) for (i = 0; i < w * h; i++) {
+        if (acc[r][i] < N * 0.5 && acc[r + 1][i] < N * 0.5) continue;
+        var sc = score(r, i);
+        if (sc > top) { top = sc; best = i; bestR = r; }
+      }
+      if (top < 0.55) break;
+      var cx = best % w, cy = (best / w) | 0, out = bestR;
+      for (r = bestR; r + 4 <= R1; r++) for (var ddy = -2; ddy <= 2; ddy++) for (var ddx = -2; ddx <= 2; ddx++) {
+        var q = (cy + ddy) * w + cx + ddx;
+        if (q >= 0 && q < w * h && score(r, q) > 0.45) out = r + 1;
+      }
+      wipe(cx, cy, out + 3);
+      found.push({ x: cx * K, y: cy * K, r: (out + 3) * K });
+      for (r = R0; r <= R1; r++) for (var yy = Math.max(0, cy - 40); yy < Math.min(h, cy + 40); yy++) {
+        for (var xx = Math.max(0, cx - 40); xx < Math.min(w, cx + 40); xx++) acc[r][yy * w + xx] = 0;
+      }
+    }
+    function wipe(cx, cy, rad) {
+      var keep = [], y, x;
+      for (y = cy - rad - 2; y <= cy + rad + 2; y++) {
+        var c = 0;
+        for (x = Math.max(0, cx - rad - 90); x < cx - rad - 1; x++) if (y >= 0 && y < h) c += ink[y * w + x];
+        keep.push(c >= 6);
+      }
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      for (y = cy - rad; y <= cy + rad; y++) {
+        var k = y - (cy - rad - 2);
+        if (keep[k - 2] || keep[k - 1] || keep[k] || keep[k + 1] || keep[k + 2]) continue;
+        var half = Math.sqrt(rad * rad - (y - cy) * (y - cy)) + 1;
+        ctx.fillRect(Math.floor((cx - half) * K), Math.floor(y * K), Math.ceil(2 * half * K), Math.ceil(K) + 1);
+      }
+    }
+    return found;
+  }
+
+  /* Upright lines of tables: { x, y0, y1 } in pixels. */
+  function findRules(canvas) {
+    var K = 3, g = inkGrid(canvas, K), w = g.w, h = g.h, ink = g.ink, rules = [], min = h * 0.025;
+    for (var x = 3; x < w - 3; x++) {
+      var start = -1, thick = 0;
+      for (var y = 0; y <= h; y++) {
+        var at = y * w + x;
+        if (y < h && (ink[at] || ink[at - 1] || ink[at + 1])) {
+          if (start < 0) { start = y; thick = 0; }
+          if (ink[at - 3] || ink[at + 3]) thick++;
+          continue;
+        }
+        if (start >= 0 && y - start >= min && thick < (y - start) * 0.4) rules.push({ x: x * K, y0: start * K, y1: y * K });
+        start = -1;
+      }
+    }
+    return rules;
+  }
+
+  /* Blank out framed stamps before reading. A stamp is a frame that covers part of the width
+     and has text beside it; a table or figure has nothing beside it and is left alone. */
+  function eraseStamps(canvas) {
+    var K = 3, g = inkGrid(canvas, K), w = g.w, h = g.h, ink = g.ink, ctx = canvas.getContext('2d');
+    var seen = new Uint8Array(w * h), boxes = [];
+    for (var i = 0; i < ink.length; i++) {
+      if (!ink[i] || seen[i]) continue;
+      var stack = [i], b = { x0: w, y0: h, x1: 0, y1: 0 };
+      seen[i] = 1;
+      while (stack.length) {
+        var at = stack.pop(), cx = at % w, cy = (at / w) | 0;
+        if (cx < b.x0) b.x0 = cx; if (cx > b.x1) b.x1 = cx;
+        if (cy < b.y0) b.y0 = cy; if (cy > b.y1) b.y1 = cy;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var nx = cx + dx, ny = cy + dy, n = ny * w + nx;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && ink[n] && !seen[n]) { seen[n] = 1; stack.push(n); }
+        }
+      }
+      var bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+      if (bw > w * 0.12 && bw < w * 0.55 && bh > h * 0.03 && bh < h * 0.35) boxes.push(b);
+    }
+    var count = 0;
+    boxes.forEach(function (b) {
+      var bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, edge = Math.ceil(bh * 0.15), top = 0, bottom = 0;
+      for (var x = b.x0; x <= b.x1; x++) {
+        var t = 0, u = 0;
+        for (var y = 0; y < edge; y++) { t |= ink[(b.y0 + y) * w + x]; u |= ink[(b.y1 - y) * w + x]; }
+        top += t; bottom += u;
+      }
+      if (top < bw * 0.7 || bottom < bw * 0.7) return;           /* no frame */
+      var gap = Math.ceil(w * 0.012), rows = 0;                  /* rows of the page with ink beside the frame */
+      for (var yy = b.y0; yy <= b.y1; yy++) {
+        var c = 0;
+        for (var xx = 0; xx < w; xx++) if (xx < b.x0 - gap || xx > b.x1 + gap) c += ink[yy * w + xx];
+        if (c > w * 0.02) rows++;
+      }
+      if (rows < bh * 0.15) return;
+      var pad = 4;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect((b.x0 - pad) * K, (b.y0 - pad) * K, (bw + 2 * pad) * K, (bh + 2 * pad) * K);
+      count++;
+    });
+    return count;
+  }
+
+  async function drawPage(page, rot) {
     var rotation = (page.rotate + rot) % 360;
     var base = page.getViewport({ scale: 1, rotation: rotation });
     var scale = Math.min(OCR_DPI / 72, Math.sqrt(OCR_MAX_PIXELS / (base.width * base.height)));
+    /* Some scanners write one point per pixel, so an A4 sheet claims to be far larger than A3. */
+    var longSide = Math.max(base.width, base.height);
+    if (longSide > 1250) scale = Math.min(scale, 11.7 * OCR_DPI / longSide);
     var vp = page.getViewport({ scale: scale, rotation: rotation });
     var canvas = document.createElement('canvas');
     canvas.width = Math.floor(vp.width);
     canvas.height = Math.floor(vp.height);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-    var res = await worker.recognize(canvas, { rotateAuto: true }, { blocks: true, text: false });
-    canvas.width = canvas.height = 0;
+    var turn = tiltOf(canvas);
+    if (turn) {
+      var c = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      c.width = canvas.width;
+      c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(turn);
+      ctx.drawImage(c, -c.width / 2, -c.height / 2);
+      ctx.restore();
+      c.width = c.height = 0;
+    }
+    var stamps = eraseStamps(canvas), seals = eraseSeals(canvas);
+    return { canvas: canvas, scale: scale, stamps: stamps + seals.length, seals: seals, rules: findRules(canvas) };
+  }
 
-    var items = [], good = 0, confSum = 0, confLen = 0;
+  async function setLangs(worker, langs) {
+    if (worker.langs === langs) return;
+    await worker.reinitialize(langs);
+    /* 3 = find text blocks and tables on the page; the library's own default (6) garbles ruled tables. */
+    await worker.setParameters({ tessedit_pageseg_mode: '3', user_defined_dpi: String(OCR_DPI) });
+    worker.langs = langs;
+  }
+
+  /* All words on the canvas, line by line. */
+  async function readLines(worker, canvas) {
+    var res = await worker.recognize(canvas, { rotateRadians: 0 }, { blocks: true, text: false });
+    var out = [];
     (res.data.blocks || []).forEach(function (bl) {
       bl.paragraphs.forEach(function (pa) {
         pa.lines.forEach(function (ln) {
-          var words = ln.words.filter(function (w) {
-            var t = w.text.trim();
-            if (!t) return false;
-            if (/[\p{L}\p{N}]/u.test(t)) return w.confidence >= (/\d/.test(t) ? 5 : 15);   /* a dropped word leaves a gap that looks like a table column */
-            return w.confidence >= 60 && !/^[|_~=\-—–\[\]{}\\/'"‘’“”.,:;]+$/.test(t) || /^[-—–•]$/.test(t) && w.confidence >= 60;
-          });
-          if (!words.length) return;
-          var size = letterSize(ln, words) / scale;
-          var b = ln.baseline;
-          words.forEach(function (w) {
-            var t = w.text.trim(), x = (w.bbox.x0 + w.bbox.x1) / 2;
-            var y = b.x1 > b.x0 ? b.y0 + (b.y1 - b.y0) * (x - b.x0) / (b.x1 - b.x0) : ln.bbox.y1;
-            items.push({ s: t, x: w.bbox.x0 / scale, y: -y / scale, w: (w.bbox.x1 - w.bbox.x0) / scale, size: size });
-            confSum += w.confidence * t.length;
-            confLen += t.length;
-            if (w.confidence >= 70 && /^[("'«„“]?\p{L}{3,}[)"'»“”,.;:]*$|[\u4e00-\u9fff]/u.test(t)) good++;
-          });
+          var words = ln.words.map(function (w) {
+            return { text: w.text.trim(), confidence: w.confidence, bbox: w.bbox };
+          }).filter(function (w) { return w.text; });
+          if (words.length) out.push({ words: words, bbox: ln.bbox, baseline: ln.baseline });
         });
       });
     });
-    return { items: items, good: good, conf: confLen ? confSum / confLen : 0, rot: rot };
+    return out;
+  }
+
+  /* Read one page at one rotation. */
+  async function readAt(worker, page, rot) {
+    var d = await drawPage(page, rot);
+    var lines = await readLines(worker, d.canvas), good = 0, confSum = 0, confLen = 0;
+    lines.forEach(function (ln) {
+      ln.words.forEach(function (w) {
+        if (w.confidence < 15) return;
+        confSum += w.confidence * w.text.length;
+        confLen += w.text.length;
+        if (w.confidence >= 70 && /^[("'«„“]?\p{L}{3,}[)"'»“”,.;:]*$|[\u4e00-\u9fff]/u.test(w.text)) good++;
+      });
+    });
+    return { lines: lines, stamps: d.stamps, rules: d.rules, seals: d.seals, canvas: d.canvas, scale: d.scale, good: good, conf: confLen ? confSum / confLen : 0, rot: rot };
+  }
+
+  function keepWord(w) {
+    var t = w.text;
+    if (/[\p{L}\p{N}]/u.test(t)) return w.confidence >= (/\d/.test(t) ? 5 : 15);   /* a dropped word leaves a gap that looks like a table column */
+    if (/^[-—–•]$/.test(t)) return w.confidence >= 60;
+    return w.confidence >= 60 && !/^[|_~=\-—–\[\]{}\\/'"‘’“”.,:;]+$/.test(t);
+  }
+
+  /* Cyrillic text holds some Latin words (mg, brand names), so it is read with both alphabets.
+     That reading sometimes turns a Cyrillic word into Latin look-alikes (на -> HA). A second
+     reading with the Cyrillic data alone settles each doubtful word. */
+  var LOOKALIKE = { A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х', Y: 'У', a: 'а', c: 'с', e: 'е', o: 'о', p: 'р', x: 'х', y: 'у' };
+  var UNIT = /^[(\/]?(?:mg|ml|g|kg|l|dl|mcg|[µμ]g|ng|mm|cm|mmol|mol|IU|pH|kcal|kJ|ATC|EMA|EDQM)(?:\/[a-z]+)?[).,;:]*$/;
+  function isDoubtful(w) {
+    var t = w.text;
+    if (UNIT.test(t) || /^(?:[A-Z]{1,4}(?:\/[A-Z]{1,4})+-?|[A-Z]\d{2}[A-Z]{0,2}\d*)$/.test(t)) return false;
+    return /[A-Za-z]/.test(t) || /\p{Ll}\p{Lu}{2}/u.test(t) || w.confidence < 70;
+  }
+
+  /* A copy of the page that shows only the lines with doubtful words, so the second reading is short. */
+  function doubtfulLines(lines, canvas) {
+    var c = document.createElement('canvas'), ctx = c.getContext('2d'), any = false;
+    c.width = canvas.width;
+    c.height = canvas.height;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    var pad = 10;
+    lines.forEach(function (ln) {
+      if (!ln.words.some(isDoubtful)) return;
+      any = true;
+      var y = Math.max(0, Math.floor(ln.bbox.y0 - pad)), h = Math.min(c.height, Math.ceil(ln.bbox.y1 + pad)) - y;
+      if (h > 0) ctx.drawImage(canvas, 0, y, c.width, h, 0, y, c.width, h);
+    });
+    return any ? c : null;
+  }
+
+  function settleWords(lines, second) {
+    var others = [];
+    second.forEach(function (ln) { ln.words.forEach(function (w) { others.push(w); }); });
+    function latin(w) { return !!w && w.confidence >= 75 && /^[^A-Za-z]*[A-Za-z]{3,}[^A-Za-z]*$/.test(w.text) && /[bdfghijlmnqrstuvwzDFGIJLNQRSUVWZ]/.test(w.text); }
+    lines.forEach(function (ln) {
+      var foreign = ln.words.map(function (w, i) { return latin(ln.words[i - 1]) || latin(ln.words[i + 1]); });
+      ln.words.forEach(function (w, wi) {
+        var t = w.text;
+        if (!isDoubtful(w)) return;
+        var a = w.bbox, best = null, bestShare = 0.6;
+        others.forEach(function (o) {
+          var b = o.bbox;
+          var ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+          if (ix <= 0 || iy <= 0) return;
+          var share = ix * iy / Math.max((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0));
+          if (share > bestShare) { bestShare = share; best = o; }
+        });
+        var swapped = t.replace(/[A-Za-z]/g, function (c) { return LOOKALIKE[c] || c; });
+        var allAlike = !/[A-Za-z]/.test(swapped);
+        if (best && /[\u0400-\u04ff]/.test(best.text)) {
+          var odd = /[A-Za-z]/.test(t) && allAlike || /[\u0400-\u04ff]/.test(t) || /^\P{L}*\p{Lu}{3,}\P{L}*$/u.test(t) || /\p{Ll}\p{Lu}{2}/u.test(t);
+          if (best.text === swapped || /^\P{L}*[\p{L}\-\/()]+\P{L}*$/u.test(best.text) && !/\p{L}!/u.test(best.text) &&
+              best.confidence > w.confidence + (foreign[wi] && !allAlike ? 10 : odd ? -25 : -15)) {
+            w.text = best.text;
+            w.confidence = Math.max(w.confidence, best.confidence);
+          }
+        } else if (swapped !== t && allAlike && t.replace(/\P{L}/gu, '').length >= 2 && !/\d/.test(t)) {
+          w.text = swapped;
+        }
+      });
+    });
+  }
+
+  /* Split a line where there is a wide gap: the parts belong to different columns. */
+  function splitLines(lines, rules, seals) {
+    var parts = [];
+    lines.forEach(function (ln) {
+      /* Under a seal only clear words count. The rest becomes one mark that says something is hidden there. */
+      var hidden = false;
+      ln.words = ln.words.filter(function (w) {
+        var x = (w.bbox.x0 + w.bbox.x1) / 2, y = (w.bbox.y0 + w.bbox.y1) / 2;
+        var under = seals.some(function (c) { return Math.hypot(x - c.x, y - c.y) < c.r; });
+        if (!under || w.confidence >= 75 && /[\p{L}\p{N}]{3}/u.test(w.text)) return true;
+        hidden = true;
+        return false;
+      });
+      if (hidden && ln.words.some(function (w) { return keepWord(w) && w.text.length > 1; })) {
+        var lastW = ln.words[ln.words.length - 1];
+        lastW.text += ' […]';
+      }
+      var sure = ln.words.filter(keepWord), size = sure.length ? letterSize(ln, sure) : 0, cur = null, end = 0;
+      /* An unclear word standing inside a sentence stays: dropping it would leave a gap that looks like a column. */
+      var words = ln.words.filter(function (w, i) {
+        if (keepWord(w)) return true;
+        var a = ln.words[i - 1], b = ln.words[i + 1];
+        if (!size || !a || !b || w.bbox.x0 - a.bbox.x1 > size || b.bbox.x0 - w.bbox.x1 > size) return false;
+        if (/^[|!]$/.test(w.text) && !rules.some(function (u) { return Math.abs(u.x - w.bbox.x0) < size / 2 && u.y0 < w.bbox.y1 && u.y1 > w.bbox.y0; })) {
+          w.text = '1';                                          /* a bare stroke between words is the digit 1 */
+          return true;
+        }
+        return /[\p{L}\p{N}]{2}/u.test(w.text);
+      });
+      words.forEach(function (w) {
+        var mid = (w.bbox.y0 + w.bbox.y1) / 2;
+        var ruled = !!cur && rules.some(function (u) {
+          return u.x > end - 4 && u.x < w.bbox.x0 + 4 && u.y0 < mid && u.y1 > mid;
+        });
+        if (!cur || ruled || w.bbox.x0 - end > size * 2.2) {
+          cur = { ruled: ruled, words: [], size: size, x0: w.bbox.x0, y0: w.bbox.y0, y1: w.bbox.y1, x1: 0 };
+          parts.push(cur);
+        }
+        var x = (w.bbox.x0 + w.bbox.x1) / 2, b = ln.baseline;
+        w.base = b.x1 > b.x0 ? b.y0 + (b.y1 - b.y0) * (x - b.x0) / (b.x1 - b.x0) : ln.bbox.y1;
+        cur.words.push(w);
+        cur.base = w.base;
+        cur.y0 = Math.min(cur.y0, w.bbox.y0);
+        cur.y1 = Math.max(cur.y1, w.bbox.y1);
+        cur.x1 = end = w.bbox.x1;
+      });
+    });
+    return parts;
+  }
+
+  function partItems(parts, scale) {
+    var items = [];
+    parts.forEach(function (p) {
+      p.words.forEach(function (w, i) {
+        items.push({ cell: p.ruled && !i, s: w.text, x: w.bbox.x0 / scale, y: -w.base / scale, w: (w.bbox.x1 - w.bbox.x0) / scale, size: p.size / scale });
+      });
+    });
+    return items;
   }
 
   /* Type size of a line in pixels, from the height of its letters. */
@@ -911,14 +1240,21 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     return hs[0].h;
   }
 
-  /* Known slips: Chinese comes out with a space between characters, and in Cyrillic text
+  /* Known slips. Chinese comes out with a space between characters, and in Cyrillic text
      the Latin unit "mg" after a number is read as the look-alike word "те". */
   function tidy(t) {
+    if (t === 'те') return 'mg';
     return t.replace(/([\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])\s+(?=[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])/g, '$1')
-      .replace(/(\d\s?)те(?![\p{L}])/gu, '$1mg');
+      .replace(/(\d\s?)(?:те|т[ор](?=\/))(?![\p{L}])/gu, '$1mg')
+      .replace(/(\d\s?)(?:[тm]!|[тm]1|mi|тl)(?![\p{L}\d])/gu, '$1ml')
+      .replace(/(Рег\.\s?)(?:Мо|Ме|Ne|No)(?!\p{L})/gu, '$1№')
+      .replace(/(^|\s)Ne(?=\s?\d)/g, '$1№')
+      .replace(/\((?:2\.?|=)1\/(10+)(?=,\s?[<≤]1\/10|\);)/g, '(≥1/$1')      /* frequency classes of side effects */
+      .replace(/\s*\|+$/, '')
+      .replace(/(^|[\s(])Е(?=\s?\d{3}[a-z]?(?!\d))/g, '$1E');      /* E numbers of additives */
   }
 
-  async function ocrPage(worker, pdf, pg) {
+  async function ocrPage(worker, pdf, pg, code) {
     var page = await pdf.getPage(pg.n);
     var best = await readAt(worker, page, 0);
     if (best.good < 12 && !(best.good >= 3 && best.conf >= 80)) {
@@ -930,14 +1266,26 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
         if (best.good >= 12) break;
       }
     }
+    if (code && LANGS[code].cyr) {
+      var again = doubtfulLines(best.lines, best.canvas);
+      if (again) {
+        await setLangs(worker, code);
+        settleWords(best.lines, await readLines(worker, again));
+        await setLangs(worker, langSet(code));
+        again.width = again.height = 0;
+      }
+    }
+    var parts = splitLines(best.lines, best.rules, best.seals);
+    var items = partItems(parts, best.scale);
+    best.canvas.width = best.canvas.height = 0;
     page.cleanup();
-    var lines = linesFromItems(best.items);
+    var lines = linesFromItems(items);
     lines.forEach(function (l) {
       l.ocr = true;
       l.segs = l.segs.map(tidy);
       l.text = l.segs.join(' ');
     });
-    return { lines: lines, conf: best.conf, rot: best.rot };
+    return { lines: lines, stamps: best.stamps, conf: best.conf, rot: best.rot };
   }
 
   /* Header/footer detection and heading sizes need the whole file, so they are redone at the end. */
@@ -1048,9 +1396,9 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       while (job.queue.length && !job.ended) {
         var pg = job.queue.shift();
         try {
-          var r = await ocrPage(worker, pdf, pg);
+          var r = await ocrPage(worker, pdf, pg, code);
           if (job.ended) return null;
-          pg.lines = r.lines; pg.conf = r.conf; pg.rot = r.rot; pg.ocr = 'done';
+          pg.lines = r.lines; pg.stamps = r.stamps; pg.conf = r.conf; pg.rot = r.rot; pg.ocr = 'done';
           pg.blocks = buildBlocks(pg.lines, bodySizeOf([pg.lines]));
         } catch (e) {
           if (job.ended) return null;
