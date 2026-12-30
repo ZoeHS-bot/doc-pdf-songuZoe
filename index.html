@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,body{margin:0}</style>
-<title>Đọc PDF song ngữ</title>
-<meta name="claude:search" content="Công cụ đọc PDF tiếng nước ngoài thành văn bản để dịch bằng thanh dịch của Chrome. Tự nhận dạng chữ (OCR) cho các trang scan không có lớp chữ, ngay trong trình duyệt. Bilingual PDF reader with OCR for scanned files.">
+<title>Đọc tài liệu song ngữ</title>
+<meta name="claude:search" content="Công cụ đọc PDF, Word, Excel, PowerPoint, ảnh và nhiều loại file khác bằng tiếng nước ngoài thành văn bản để dịch bằng thanh dịch của Chrome. Tự nhận dạng chữ (OCR) cho các trang scan không có lớp chữ, ngay trong trình duyệt. Bilingual PDF reader with OCR for scanned files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -121,6 +121,15 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 .pg-empty { font-family: var(--font-ui); font-style: italic; color: var(--muted); font-size: .9rem; margin: 0 0 .9em; }
 .orig { margin: 0 0 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .orig canvas { display: block; max-width: 100%; height: auto; }
+.orig .paper { padding: 1rem 1.25rem; color: #1A2326; background: #fff; color-scheme: light; --line: #D6DEDF; --surface: #fff; --accent-soft: #EEF4F3; --muted: #5B686C; }
+.reader p.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reader p, .reader h2, .reader h3, .reader h4 { overflow-wrap: break-word; }
+.reader td p, .reader th p { margin: 0 0 .4em; }
+.reader td p:last-child, .reader th p:last-child { margin-bottom: 0; }
+.reader sup, .reader sub { line-height: 0; }
+.docimg { margin: 0 0 1em; }
+.docimg img { display: block; max-width: 100%; height: auto; background: #fff; border-radius: 4px; }
+.docimg.none { font-family: var(--font-ui); font-size: .85rem; font-style: italic; color: var(--muted); }
 .orig .msg { padding: .75rem; color: #444; font-family: var(--font-ui); font-size: .85rem; }
 
 .ocrbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: .75rem; padding: .6rem .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; }
@@ -138,10 +147,10 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 <body>
 <header class="bar" translate="no">
   <div class="bar-in">
-    <div class="brand">Đọc PDF song ngữ</div>
+    <div class="brand">Đọc tài liệu song ngữ</div>
     <div class="fname" id="fname"></div>
     <div class="tools" id="tools" hidden>
-      <button type="button" class="btn small" id="btnOpen2">Chọn PDF khác</button>
+      <button type="button" class="btn small" id="btnOpen2">Chọn file khác</button>
       <button type="button" class="btn small" id="btnOcrAll" title="Dùng khi file có lớp chữ nhưng chữ bị lỗi">OCR lại cả file</button>
       <label class="chk" id="langBox" for="optLang">Ngôn ngữ scan
         <select id="optLang"><option value="">Tự nhận biết</option></select>
@@ -166,17 +175,18 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 
 <main class="wrap">
   <section class="drop" id="intro" translate="no">
-    <h1>Thả file PDF vào đây để đọc và dịch</h1>
-    <p>Trang trích chữ từ PDF và hiển thị thành văn bản. Sau đó bạn dùng thanh dịch của Chrome để chuyển sang tiếng Việt bất cứ lúc nào.</p>
-    <p>Trang scan không có lớp chữ sẽ được tự động nhận dạng chữ (OCR) và tự nhận biết ngôn ngữ, mỗi trang thường mất vài giây.</p>
+    <h1>Thả file vào đây để đọc và dịch</h1>
+    <p>Mở được PDF, Word (.docx, .doc, .rtf, .odt), Excel (.xlsx, .xls, .csv), PowerPoint (.pptx, .ppt), ảnh (.jpg, .png, .tiff, .heic), email, sách .epub, trang web và file văn bản.</p>
+    <p>Trang trích chữ từ file và hiển thị thành văn bản. Sau đó bạn dùng thanh dịch của Chrome để chuyển sang tiếng Việt bất cứ lúc nào.</p>
+    <p>Ảnh và trang scan không có lớp chữ sẽ được tự động nhận dạng chữ (OCR) và tự nhận biết ngôn ngữ, mỗi trang thường mất vài giây.</p>
     <p>File được xử lý ngay trong trình duyệt của bạn, không tải lên đâu cả.</p>
     <div class="row">
-      <button type="button" class="btn primary" id="btnOpen">Chọn file PDF</button>
+      <button type="button" class="btn primary" id="btnOpen">Chọn file</button>
       <button type="button" class="btn" id="btnSample">Xem thử bằng đoạn mẫu</button>
     </div>
   </section>
 
-  <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="file" hidden>
 
   <div class="status" id="status" role="status" aria-live="polite" translate="no"></div>
 
@@ -477,11 +487,12 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 
   function pageText(pg) {
     return visibleBlocks(pg).map(function (b) {
-      return b.type === 'table' ? b.rows.map(function (r) { return r.join('\t'); }).join('\n') : b.text;
-    }).join('\n\n');
+      return b.type === 'table' ? b.rows.map(function (r) { return r.join('\t'); }).join('\n') : b.runs ? runsText(b.runs).trim() : b.text;
+    }).filter(Boolean).join('\n\n');
   }
 
   function blockEl(b, outline) {
+    if (b.rich) return richEl(b, outline);
     if (b.type === 'h') {
       var h = document.createElement('h' + (b.level + 1));
       h.textContent = b.text;
@@ -543,6 +554,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     box.hidden = false;
     btn.textContent = 'Ẩn trang gốc';
     if (box.getAttribute('data-done')) return;
+    if (pg.doc) { box.appendChild(paperEl(pg)); box.setAttribute('data-done', '1'); return; }
     var msg = document.createElement('div');
     msg.className = 'msg';
     msg.textContent = 'Đang vẽ trang…';
@@ -579,6 +591,9 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     return 'Trang này không có chữ.';
   }
 
+  /* A page of a text document can only be read by OCR when it has pictures. */
+  function canOcr(pg) { return !pg.doc || !!pg.imgs; }
+
   /* The frame of one page: marker, buttons, and the place for the original image. */
   function pageShell(pg) {
     var sec = document.createElement('section');
@@ -589,7 +604,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     bar.setAttribute('translate', 'no');
     var num = document.createElement('span');
     num.className = 'num';
-    num.textContent = 'TRANG ' + pg.n + ' / ' + state.model.pages.length;
+    num.textContent = pg.label || 'TRANG ' + pg.n + ' / ' + state.model.pages.length;
     var acts = document.createElement('span');
     acts.className = 'acts';
     var orig = document.createElement('div');
@@ -613,7 +628,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     }
     if (state.pdf) {
       acts.appendChild(button('Xem trang gốc', function (b) { showOriginal(pg, orig, b); }));
-      if (pg.ocr !== 'wait') acts.appendChild(button('OCR trang này', function () { requestOcr([pg]); }));
+      if (pg.ocr !== 'wait' && canOcr(pg)) acts.appendChild(button(pg.doc ? 'OCR hình trang này' : 'OCR trang này', function () { requestOcr([pg]); }));
     }
     acts.appendChild(button('Sao chép văn bản', function (b) { copyText(pageText(pg), b); }));
     bar.appendChild(num);
@@ -655,7 +670,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       var blocks = visibleBlocks(pg).slice();
       var sec = pageShell(pg);
       var merged = false;
-      if (state.continuous && !state.job && blocks.length && blocks[0].type === 'p' && prevBlock &&
+      if (state.continuous && !state.job && !pg.doc && blocks.length && blocks[0].type === 'p' && prevBlock &&
           !/[.:;!?)]$/.test(prevBlock.text) && /^[\p{Ll}(]/u.test(blocks[0].text)) {
         var f = blocks.shift();
         var joined = (/\p{L}-$/u.test(prevBlock.text) && /^\p{Ll}/u.test(f.text))
@@ -668,7 +683,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       if (blocks.length || !merged) {
         fillPage(sec, pg, blocks, outline);
         var last = blocks[blocks.length - 1];
-        if (last && last.type === 'p') { prevBlock = last; prevEl = sec.lastChild; }
+        if (last && last.type === 'p' && !pg.doc) { prevBlock = last; prevEl = sec.lastChild; }
         else { prevBlock = null; prevEl = null; }
       }
       reader.appendChild(sec);
@@ -707,7 +722,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
     $('fname').title = label;
     $('intro').hidden = true;
     $('tools').hidden = false;
-    $('btnOcrAll').hidden = $('langBox').hidden = !pdf;
+    $('btnOcrAll').hidden = $('langBox').hidden = !pdf || !model.pages.some(canOcr);
     $('note').hidden = false;
     render();
     window.scrollTo(0, 0);
@@ -1290,7 +1305,8 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 
   /* Header/footer detection and heading sizes need the whole file, so they are redone at the end. */
   function rebuildModel() {
-    var pages = state.model.pages;
+    var pages = state.model.pages.filter(function (p) { return !p.doc; });
+    state.model.pages.forEach(function (p) { if (p.doc) p.blocks = pageBlocks(p); });
     markHeaderFooter(pages.map(function (p) { return p.lines; }));
     [true, false].forEach(function (isOcr) {
       var group = pages.filter(function (p) { return (p.ocr === 'done') === isOcr; });
@@ -1329,7 +1345,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
   async function detectLang(job, pdf, list) {
     var worker = await newWorker(job, 'eng+bul'), text = '', confs = [];
     for (var i = 0; i < Math.min(4, list.length) && !job.ended; i++) {
-      var r = await ocrPage(worker, pdf, list[i]);
+      var r = await ocrAny(worker, pdf, list[i]);
       if (!r.lines.length) continue;
       confs.push(r.conf);
       text += ' ' + r.lines.map(function (l) { return l.text; }).join(' ');
@@ -1396,10 +1412,10 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
       while (job.queue.length && !job.ended) {
         var pg = job.queue.shift();
         try {
-          var r = await ocrPage(worker, pdf, pg, code);
+          var r = await ocrAny(worker, pdf, pg, code);
           if (job.ended) return null;
           pg.lines = r.lines; pg.stamps = r.stamps; pg.conf = r.conf; pg.rot = r.rot; pg.ocr = 'done';
-          pg.blocks = buildBlocks(pg.lines, bodySizeOf([pg.lines]));
+          pg.blocks = pageBlocks(pg);
         } catch (e) {
           if (job.ended) return null;
           pg.ocr = pg.lines.length ? pg.before : 'fail';
@@ -1450,24 +1466,14 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
   }
 
   /* ---------- open a PDF ---------- */
-  var busy = false;
-  async function openFile(file) {
-    if (!file || busy) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-      setStatus('Đây không phải file PDF. Hãy chọn file có đuôi .pdf.', 'err');
-      return;
-    }
+  async function openPdf(bytes, name) {
     if (!window.pdfjsLib) {
       setStatus('Không tải được thư viện đọc PDF. Hãy tải lại trang và thử lại.', 'err');
       return;
     }
-    busy = true;
     try {
-      stopOcr();
-      setStatus('Đang mở ' + file.name + '…');
-      var buf = await file.arrayBuffer();
       pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_URL;
-      var pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), verbosity: 0 }).promise;
+      var pdf = await pdfjsLib.getDocument({ data: bytes, verbosity: 0 }).promise;
       var pages = [], scans = [];
       for (var n = 1; n <= pdf.numPages; n++) {
         setStatus('Đang đọc trang ' + n + ' / ' + pdf.numPages + '…');
@@ -1480,23 +1486,2064 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
         pages.push(pg);
         await new Promise(function (r) { setTimeout(r, 0); });
       }
-      state.job = null;
-      state.docLang = '';
-      $('optLang').value = '';
-      $('ocrbar').hidden = true;
-      $('noteOcr').hidden = true;
+      resetFor();
       state.model = { pages: pages };
       rebuildModel();
       setDocLang(guessLang(pages.slice(0, 20).map(function (p) { return p.lines.map(function (l) { return l.text; }).join(' '); }).join(' ')));
-      loadModel(state.model, pdf, file.name);
+      loadModel(state.model, pdf, name);
       setStatus('Đã đọc ' + pdf.numPages + ' trang.');
       if (scans.length) requestOcr(scans);
     } catch (e) {
       var pw = e && e.name === 'PasswordException';
       setStatus(pw ? 'File PDF này đặt mật khẩu. Hãy mở khóa rồi thử lại.' : 'Không đọc được file này. Hãy thử file PDF khác.', 'err');
+    }
+  }
+
+  /* ==========================================================================
+     Other file types. Every reader below turns a file into "pages" of blocks:
+       { type: 'h' | 'p' | 'table' | 'img', rich: true, text, runs, rows, cells, img }
+     run  = { t, b, i, u, s, sup, sub, c, hl }   cell = { cs, rs, blocks }
+     Pages that are only a picture go through the same OCR path as scanned PDF pages.
+     ========================================================================== */
+  var CDNJS = 'https://cdnjs.cloudflare.com/ajax/libs/', JSD = 'https://cdn.jsdelivr.net/npm/';
+  var MAX_ROWS = 5000, MAX_CHARS = 3000000;
+
+  function UserError(msg) { this.userMessage = msg; }
+
+  var scripts = {};
+  function loadScript(url) {
+    if (!scripts[url]) {
+      scripts[url] = new Promise(function (ok, fail) {
+        var s = document.createElement('script');
+        s.src = url;
+        s.onload = ok;
+        s.onerror = function () { delete scripts[url]; s.remove(); fail(new UserError('Không tải được thư viện cần cho loại file này. Hãy kiểm tra kết nối mạng rồi thử lại.')); };
+        document.head.appendChild(s);
+      });
+    }
+    return scripts[url];
+  }
+
+  /* ---------- blocks ---------- */
+  function runsText(runs) { return runs.map(function (r) { return r.t; }).join(''); }
+
+  function mkText(type, runs, extra) {
+    /* Join neighbours that look the same: Word splits sentences at random, and the translator needs them whole. */
+    var out = [], KEYS = ['b', 'i', 'u', 's', 'sup', 'sub', 'c', 'hl'];
+    runs.forEach(function (r) {
+      var l = out[out.length - 1];
+      if (!r.t) return;
+      if (l && (KEYS.every(function (k) { return (l[k] || '') === (r[k] || ''); }) || (!r.t.trim() && !r.u && !l.sup && !l.sub))) l.t += r.t;
+      else out.push(Object.assign({}, r));
+    });
+    if (!(extra && extra.pre)) while (out.length && !(out[0].t = out[0].t.replace(/^\s+/, ''))) out.shift();
+    runs = out;
+    var t = runsText(runs);
+    if (!t.trim()) return null;
+    var b = { type: type, rich: true, text: t.trim(), runs: runs };
+    Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
+    return b;
+  }
+  function plain(text, extra) { return mkText('p', [{ t: text }], extra); }
+  function heading(text, level) { return mkText('h', [{ t: text }], { level: level }); }
+  function mkImg(img) { return { type: 'img', rich: true, text: '', img: img }; }
+
+  function blocksText(blocks) {
+    return blocks.map(function (b) {
+      return b.type === 'table' ? b.rows.map(function (r) { return r.join('\t'); }).join('\n') : b.text;
+    }).filter(Boolean).join('\n');
+  }
+
+  /* rows: arrays of { cs, rs, blocks }. Cells covered by a merged cell are left out of the array. */
+  function mkTable(rows, noHead) {
+    rows = rows.filter(function (r) { return r.length; });
+    if (!rows.length) return [];
+    if (rows.length === 1 && rows[0].length === 1) return rows[0][0].blocks;      /* a frame, not a table */
+    var texts = rows.map(function (r) { return r.map(function (c) { return blocksText(c.blocks).replace(/\s*\n\s*/g, ' '); }); });
+    var any = rows.some(function (r) { return r.some(function (c) { return c.blocks.length; }); });
+    return any ? [{ type: 'table', rich: true, rows: texts, cells: rows, noHead: noHead }] : [];
+  }
+
+  function eachImg(blocks, fn) {
+    blocks.forEach(function (b) {
+      if (b.type === 'img') fn(b.img);
+      else if (b.type === 'table' && b.cells) b.cells.forEach(function (r) { r.forEach(function (c) { eachImg(c.blocks, fn); }); });
+    });
+  }
+
+  function runEls(parent, runs, paper) {
+    runs.forEach(function (r) {
+      var el = parent;
+      function wrap(tag) { var e = document.createElement(tag); el.appendChild(e); el = e; }
+      if (r.b) wrap('strong');
+      if (r.i) wrap('em');
+      if (r.u) wrap('u');
+      if (r.s) wrap('s');
+      if (r.sup) wrap('sup'); else if (r.sub) wrap('sub');
+      if (paper && (r.c || r.hl)) { wrap('span'); if (r.c) el.style.color = r.c; if (r.hl) el.style.backgroundColor = r.hl; }
+      r.t.split('\n').forEach(function (part, i) {
+        if (i) el.appendChild(document.createElement('br'));
+        if (part) el.appendChild(document.createTextNode(part));
+      });
+    });
+  }
+
+  var imgUrls = [];
+  function imgEl(img) {
+    var fig = document.createElement('div');
+    fig.className = 'docimg';
+    fig.setAttribute('translate', 'no');
+    if (!img.blob) { fig.className += ' none'; fig.textContent = '[Hình ' + (img.kind || '') + ' không hiển thị được trong trình duyệt]'; return fig; }
+    if (!img.url) { img.url = URL.createObjectURL(img.blob); imgUrls.push(img); }
+    var el = document.createElement('img');
+    el.alt = '';
+    el.loading = 'lazy';
+    if (img.w) { el.width = img.w; el.height = img.h; }
+    el.src = img.url;
+    fig.appendChild(el);
+    return fig;
+  }
+
+  function richEl(b, outline, paper) {
+    var el;
+    if (b.type === 'img') return imgEl(b.img);
+    if (b.type === 'table') {
+      var wrap = document.createElement('div'), tbl = document.createElement('table');
+      wrap.className = 'tablewrap';
+      b.cells.forEach(function (r, ri) {
+        var tr = document.createElement('tr');
+        r.forEach(function (c) {
+          var td = document.createElement(ri === 0 && !b.noHead && b.cells.length >= 3 ? 'th' : 'td');
+          if (c.cs > 1) td.colSpan = c.cs;
+          if (c.rs > 1) td.rowSpan = c.rs;
+          if (c.blocks.length === 1 && c.blocks[0].runs) runEls(td, c.blocks[0].runs, paper);
+          else c.blocks.forEach(function (x) {
+            if (x.type === 'h') { var p = document.createElement('p'); runEls(p, x.runs, paper); td.appendChild(p); }
+            else td.appendChild(richEl(x, [], paper));
+          });
+          tr.appendChild(td);
+        });
+        tbl.appendChild(tr);
+      });
+      wrap.appendChild(tbl);
+      return wrap;
+    }
+    if (b.type === 'h') {
+      el = document.createElement('h' + (b.level + 1));
+      outline.push({ el: el, text: b.text, level: b.level });
+    } else {
+      el = document.createElement('p');
+      if (b.pre) el.className = 'pre';
+      if (b.ui) { el.className = 'pg-empty'; el.setAttribute('translate', 'no'); }
+      if (b.ind) el.style.paddingLeft = Math.min(6, b.ind * 1.4) + 'em';
+    }
+    if (paper && b.al) el.style.textAlign = b.al;
+    runEls(el, b.runs, paper);
+    return el;
+  }
+
+  /* "Xem trang gốc" of a text document: the untranslated text with its own formatting, on white paper. */
+  function paperEl(pg) {
+    var d = document.createElement('div');
+    d.className = 'paper';
+    pg.native.forEach(function (b) { d.appendChild(richEl(b, [], true)); });
+    return d;
+  }
+
+  /* Blocks shown for a page: its own text, then whatever OCR found in its pictures. */
+  function pageBlocks(pg) {
+    var read = pg.lines.length ? buildBlocks(pg.lines, bodySizeOf([pg.lines])) : [];
+    if (!pg.doc) return read;
+    return read.length ? pg.native.concat([plain('Chữ nhận dạng trong hình của trang này:', { ui: true })], read) : pg.native;
+  }
+
+  /* ---------- pictures as pages ---------- */
+  function imageSize(u) {
+    var d = new DataView(u.buffer, u.byteOffset, u.byteLength), n = u.length;
+    if (n > 24 && d.getUint32(0) === 0x89504E47) return { w: d.getUint32(16), h: d.getUint32(20) };
+    if (n > 10 && u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) return { w: d.getUint16(6, true), h: d.getUint16(8, true) };
+    if (n > 26 && u[0] === 0x42 && u[1] === 0x4D) return { w: Math.abs(d.getInt32(18, true)), h: Math.abs(d.getInt32(22, true)) };
+    if (n > 10 && u[0] === 0xFF && u[1] === 0xD8) {
+      for (var p = 2; p + 9 < n;) {
+        if (u[p] !== 0xFF) { p++; continue; }
+        var m = u[p + 1];
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { w: d.getUint16(p + 7), h: d.getUint16(p + 5) };
+        if (m === 0xFF || m === 1 || (m >= 0xD0 && m <= 0xD8)) { p += m === 0xFF ? 1 : 2; continue; }
+        p += 2 + d.getUint16(p + 2);
+      }
+    }
+    return null;
+  }
+
+  function imageMime(u) {
+    function s(o, n) { return String.fromCharCode.apply(null, u.subarray(o, o + n)); }
+    if (s(0, 4) === '\x89PNG') return 'image/png';
+    if (u[0] === 0xFF && u[1] === 0xD8 && u[2] === 0xFF) return 'image/jpeg';
+    if (s(0, 4) === 'GIF8') return 'image/gif';
+    if (s(0, 2) === 'BM' && u.length > 26 && u[15] === 0) return 'image/bmp';
+    if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return 'image/webp';
+    if (s(0, 4) === 'II*\0' || s(0, 4) === 'MM\0*') return 'image/tiff';
+    if (s(0, 4) === '\0\0\x01\0') return 'image/x-icon';
+    if (s(4, 4) === 'ftyp') {
+      if (/^avi[fs]$/.test(s(8, 4))) return 'image/avif';
+      if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(s(8, 4))) return /avif/.test(s(16, 24)) ? 'image/avif' : 'image/heic';
+    }
+    if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?(<!DOCTYPE svg[\s\S]*?>\s*)?<svg[\s>]/i.test(s(0, Math.min(1000, u.length)))) return 'image/svg+xml';
+    return '';
+  }
+
+  function makeImg(bytes, name) {
+    var mime = imageMime(bytes), size = imageSize(bytes) || {};
+    if (!mime || /tiff|heic/.test(mime)) return { kind: (/\.(\w+)$/.exec(name || '') || [])[1] || '' };
+    return { blob: new Blob([bytes], { type: mime }), w: size.w || 0, h: size.h || 0 };
+  }
+
+  /* Decoded picture: something drawImage accepts, with its size. */
+  async function decodeImg(img) {
+    if (img.load) return img.load();
+    if (img.blob.type !== 'image/svg+xml') {
+      try { return await createImageBitmap(img.blob); } catch (e) {}
+    }
+    var el = new Image(), url = URL.createObjectURL(img.blob);
+    try {
+      el.src = url;
+      await el.decode();
+      /* An SVG is drawn large, so its letters are sharp enough to read. */
+      var k = img.blob.type === 'image/svg+xml' ? Math.max(1, 2000 / Math.max(1, el.naturalWidth || 800, el.naturalHeight || 600)) : 1;
+      var c = document.createElement('canvas');
+      c.width = Math.round((el.naturalWidth || 800) * k);
+      c.height = Math.round((el.naturalHeight || 600) * k);
+      c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
+      return c;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* The part of a pdf.js page that the reader and the OCR use, backed by a picture. */
+  async function imagePage(img) {
+    var pic = await decodeImg(img);
+    var pw = pic.width, ph = pic.height * (img.stretch || 1), top = OCR_DPI / 72;
+    /* Enlarge small pictures at most 3 times, and keep big ones at the size of an A4 scan. */
+    var f = Math.min(3, 4680 / Math.max(pw, ph)) / top, W = pw * f, H = ph * f;
+    return {
+      rotate: 0, view: [0, 0, W, H],
+      getViewport: function (o) {
+        var side = (o.rotation || 0) % 180 !== 0;
+        return { scale: o.scale, rotation: o.rotation || 0, width: (side ? H : W) * o.scale, height: (side ? W : H) * o.scale };
+      },
+      render: function (o) {
+        var c = o.canvasContext, vp = o.viewport;
+        c.save();
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.imageSmoothingQuality = 'high';
+        c.translate(vp.width / 2, vp.height / 2);
+        c.rotate(vp.rotation * Math.PI / 180);
+        c.drawImage(pic, -W * vp.scale / 2, -H * vp.scale / 2, W * vp.scale, H * vp.scale);
+        c.restore();
+        return { promise: Promise.resolve() };
+      },
+      cleanup: function () { if (pic.close) pic.close(); }
+    };
+  }
+
+  /* OCR of one page. A page of a document may hold several pictures: they are read one after the other. */
+  async function ocrAny(worker, pdf, pg, code) {
+    if (!pg.imgs) return ocrPage(worker, pdf, pg, code);
+    var out = { lines: [], stamps: 0, conf: 0, rot: 0 }, len = 0;
+    for (var i = 0; i < pg.imgs.length; i++) {
+      var one = { getPage: imagePage.bind(null, pg.imgs[i]) };
+      var r = await ocrPage(worker, one, { n: 1 }, code), chars = 0;
+      r.lines.forEach(function (l) { l.y -= i * 1e5; chars += l.text.length; out.lines.push(l); });
+      out.stamps += r.stamps;
+      out.conf += r.conf * chars;
+      len += chars;
+    }
+    out.conf = len ? out.conf / len : 0;
+    return out;
+  }
+
+  /* ---------- from pages of blocks to the model ---------- */
+  /* Cut a text without page breaks into parts that are easy to scroll through. */
+  function splitParts(blocks, max) {
+    var out = [[]], size = 0;
+    max = max || 6000;
+    blocks.forEach(function (b) {
+      var n = b.type === 'table' ? blocksText([b]).length : b.text.length;
+      var cur = out[out.length - 1];
+      if (cur.length && (size + n > max * 1.2 || size > max || (size > max / 2 && b.type === 'h'))) { cur = []; out.push(cur); size = 0; }
+      cur.push(b);
+      size += n;
+    });
+    return out;
+  }
+
+  /* pages: [{ blocks, label }] */
+  function docModel(pages) {
+    var out = [], scans = [];
+    function add(p) { p.n = out.length + 1; out.push(p); return p; }
+    pages.forEach(function (p, i) {
+      var body = p.blocks.filter(function (b) { return b && !b.hf; }), imgs = [];
+      eachImg(body, function (im) { if (im.load || im.blob) imgs.push(im); });
+      var text = blocksText(body).trim();
+      var big = imgs.filter(function (im) { return im.load || (Math.min(im.w, im.h) >= 300 && im.w * im.h >= 200000) || !im.w; });
+      var label = p.label || 'PHẦN ' + (i + 1) + ' / ' + pages.length;
+      if (!text && big.length) {
+        big.forEach(function (im, k) {
+          scans.push(add({ lines: [], blocks: [], ocr: '', src: im, label: label + (big.length > 1 ? ' (hình ' + (k + 1) + ')' : '') }));
+        });
+        return;
+      }
+      var pg = add({ doc: true, native: p.blocks.filter(Boolean), lines: [], blocks: [], ocr: '', label: label });
+      if (big.length) pg.imgs = big;
+      if (big.length && text.length < 20) scans.push(pg);
+    });
+    return { pages: out, scans: scans };
+  }
+
+  /* ---------- containers: ZIP and the old Office file (CFB) ---------- */
+  async function openZip(u) {
+    var d = new DataView(u.buffer, u.byteOffset, u.byteLength), e = u.length - 22, files = {}, names = [];
+    while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new UserError('File bị hỏng hoặc tải về chưa đủ.');
+    var count = d.getUint16(e + 10, true), p = d.getUint32(e + 16, true), utf = new TextDecoder();
+    for (var i = 0; i < count && p + 46 <= u.length && d.getUint32(p, true) === 0x02014b50; i++) {
+      var nl = d.getUint16(p + 28, true);
+      var f = { flag: d.getUint16(p + 8, true), method: d.getUint16(p + 10, true), size: d.getUint32(p + 20, true), at: d.getUint32(p + 42, true) };
+      var name = utf.decode(u.subarray(p + 46, p + 46 + nl)).replace(/\\/g, '/').replace(/^\//, '');
+      files[name.toLowerCase()] = f;
+      names.push(name);
+      p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+    }
+    var zip = {
+      names: names,
+      has: function (n) { return !!files[n.toLowerCase()]; },
+      bytes: async function (n) {
+        var f = files[n.toLowerCase()];
+        if (!f) return null;
+        if (f.flag & 1) throw new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.');
+        var o = f.at + 30 + d.getUint16(f.at + 26, true) + d.getUint16(f.at + 28, true);
+        var raw = u.subarray(o, o + f.size);
+        if (f.method === 0) return raw.slice();
+        if (f.method !== 8) throw new Error('zip method ' + f.method);
+        var s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(s).arrayBuffer());
+      },
+      text: async function (n) { var b = await zip.bytes(n); return b && decodeText(b); },
+      xml: async function (n) { var t = await zip.text(n); return t ? parseXml(t) : null; }
+    };
+    return zip;
+  }
+
+  function openCfb(u) {
+    var d = new DataView(u.buffer, u.byteOffset, u.byteLength), END = 0xFFFFFFFA;
+    var ss = 1 << d.getUint16(30, true), ms = 1 << d.getUint16(32, true), per = ss / 4, i, j;
+    function off(s) { return (s + 1) * ss; }
+    var fatSec = [], s;
+    for (i = 0; i < 109; i++) { s = d.getUint32(76 + i * 4, true); if (s < END) fatSec.push(s); }
+    for (s = d.getUint32(68, true), j = 0; s < END && off(s) + ss <= u.length && j < 1e5; j++) {
+      for (i = 0; i < per - 1; i++) { var x = d.getUint32(off(s) + i * 4, true); if (x < END) fatSec.push(x); }
+      s = d.getUint32(off(s) + (per - 1) * 4, true);
+    }
+    var fat = [];
+    fatSec.forEach(function (f) { for (var k = 0; k < per; k++) fat.push(off(f) + k * 4 + 4 <= u.length ? d.getUint32(off(f) + k * 4, true) : 0xFFFFFFFF); });
+    function chain(start, table) {
+      var out = [];
+      for (var c = start; c < END && out.length <= table.length; c = table[c] === undefined ? 0xFFFFFFFF : table[c]) out.push(c);
+      return out;
+    }
+    function join(list, size, at, src) {
+      var out = new Uint8Array(list.length * size);
+      list.forEach(function (c, k) { out.set(src.subarray(at(c), Math.min(src.length, at(c) + size)), k * size); });
+      return out;
+    }
+    function big(start) { return join(chain(start, fat), ss, off, u); }
+    var dir = big(d.getUint32(48, true)), dd = new DataView(dir.buffer), ents = [];
+    var mf = big(d.getUint32(60, true)), md = new DataView(mf.buffer), mini = [];
+    for (i = 0; i + 4 <= mf.length; i += 4) mini.push(md.getUint32(i, true));
+    for (i = 0; i + 128 <= dir.length; i += 128) {
+      var nl = dd.getUint16(i + 64, true), nm = '';
+      for (j = 0; j < nl - 2; j += 2) nm += String.fromCharCode(dd.getUint16(i + j, true));
+      ents.push({ name: nm, type: dir[i + 66], left: dd.getUint32(i + 68, true), right: dd.getUint32(i + 72, true), child: dd.getUint32(i + 76, true), start: dd.getUint32(i + 116, true), size: dd.getUint32(i + 120, true) });
+    }
+    var miniData = big(ents[0].start), paths = {};
+    (function walk(id, base, depth) {
+      var todo = [id], seen = {};
+      while (todo.length) {
+        var k = todo.pop(), e = ents[k];
+        if (!e || seen[k] || depth > 20) continue;
+        seen[k] = 1;
+        paths[base + e.name] = e;
+        todo.push(e.left, e.right);
+        if (e.type === 1) walk(e.child, base + e.name + '/', depth + 1);
+      }
+    })(ents[0].child, '', 0);
+    return {
+      names: Object.keys(paths),
+      has: function (n) { return !!paths[n]; },
+      bytes: function (n) {
+        var e = paths[n];
+        if (!e) return null;
+        var data = e.size < 4096 ? join(chain(e.start, mini), ms, function (c) { return c * ms; }, miniData) : big(e.start);
+        return data.subarray(0, e.size);
+      }
+    };
+  }
+
+  /* ---------- text and XML helpers ---------- */
+  function tryDecode(u, enc) { try { return new TextDecoder(enc, { fatal: true }).decode(u); } catch (e) { return null; } }
+
+  /* Text of unknown encoding: Unicode if it is valid, otherwise a guess between Cyrillic, Chinese and Western. */
+  function decodeText(u) {
+    if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u);
+    if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(u);
+    var t = tryDecode(u, 'utf-8');
+    if (t !== null) return t;
+    var head = new TextDecoder('windows-1252').decode(u.subarray(0, 2048));
+    var m = /(?:charset\s*=\s*|encoding\s*=\s*)["']?([\w-]+)/i.exec(head);
+    if (m && !/^utf-?(8|16)/i.test(m[1])) { try { return new TextDecoder(m[1]).decode(u); } catch (e) {} }
+    var high = 0, e0 = 0, pairs = 0, letters = 0, N = Math.min(u.length, 200000);
+    for (var i = 0; i < N; i++) {
+      var c = u[i];
+      if (c >= 0x80) { high++; if (c >= 0xE0) e0++; if (i && u[i - 1] >= 0x80) pairs++; }
+      else if ((c | 32) >= 97 && (c | 32) <= 122) letters++;
+    }
+    if (high > 20 && pairs > high * 0.5) {
+      if (e0 > high * 0.5) return new TextDecoder('windows-1251').decode(u);
+      t = tryDecode(u, 'gb18030');
+      if (t !== null) return t;
+      return new TextDecoder('windows-1251').decode(u);
+    }
+    if (high < letters * 0.001) return new TextDecoder('utf-8').decode(u);       /* a few damaged bytes */
+    return new TextDecoder('windows-1252').decode(u);
+  }
+
+  function parseXml(t) {
+    var x = new DOMParser().parseFromString(t.replace(/^[\uFEFF\s]+/, ''), 'application/xml');
+    if (x.getElementsByTagName('parsererror').length && !x.documentElement.children.length) throw new Error('xml');
+    return x;
+  }
+  function kids(el, name) {
+    var out = [];
+    for (var c = el && el.firstElementChild; c; c = c.nextElementSibling) if (!name || c.localName === name) out.push(c);
+    return out;
+  }
+  function kid(el, name) { for (var c = el && el.firstElementChild; c; c = c.nextElementSibling) if (c.localName === name) return c; return null; }
+  function all(el, name) { return el ? Array.prototype.slice.call(el.getElementsByTagNameNS('*', name)) : []; }
+  function attr(el, name) {
+    if (!el) return null;
+    for (var i = 0; i < el.attributes.length; i++) if (el.attributes[i].localName === name) return el.attributes[i].value;
+    return null;
+  }
+  function relId(el, name) {
+    for (var i = 0; el && i < el.attributes.length; i++) if (el.attributes[i].localName === name && /relationships/.test(el.attributes[i].namespaceURI || '')) return el.attributes[i].value;
+    return null;
+  }
+  function val(el, name) { var c = kid(el, name); return c ? attr(c, 'val') : null; }
+  function flag(el, name) { var c = kid(el, name); if (!c) return undefined; return !/^(0|false|off|none)$/.test(attr(c, 'val') || '1'); }
+
+  function resolvePath(base, target) {
+    if (/^\//.test(target)) return target.slice(1);
+    var parts = base.split('/').slice(0, -1);
+    target.split('/').forEach(function (s) { if (s === '..') parts.pop(); else if (s && s !== '.') parts.push(s); });
+    return parts.join('/');
+  }
+  async function readRels(zip, part) {
+    var m = /^(.*\/)?([^\/]+)$/.exec(part), x = await zip.xml((m[1] || '') + '_rels/' + m[2] + '.rels'), out = {};
+    if (x) all(x, 'Relationship').forEach(function (r) {
+      out[r.getAttribute('Id')] = { type: (r.getAttribute('Type') || '').split('/').pop(), path: r.getAttribute('TargetMode') === 'External' ? '' : resolvePath(part, r.getAttribute('Target') || '') };
+    });
+    return out;
+  }
+  function relOf(rels, type) { return Object.keys(rels).map(function (k) { return rels[k]; }).filter(function (r) { return r.type === type && r.path; }); }
+
+  /* One picture object per file inside the archive. */
+  function imgStore(zip) {
+    var got = {};
+    return async function (path) {
+      if (!path || !zip.has(path)) return null;
+      if (!got[path]) got[path] = zip.bytes(path).then(function (b) { return makeImg(b, path); });
+      return got[path];
+    };
+  }
+
+  /* Characters of the Symbol and Wingdings fonts, which Word stores under private codes. */
+  var SYMBOL = (function () {
+    var m = {};
+    function put(from, s) { Array.from(s).forEach(function (c, i) { if (c !== '\u25A1') m[from + i] = c; }); }
+    put(0x20, ' !∀#∃%&∋()∗+,−./0123456789:;<=>?≅ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ[∴]⊥_‾αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼');
+    put(0xA0, '€ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…|─↵ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓◊〈®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪□〉∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭');
+    return m;
+  })();
+  var WING = { 0x6C: '●', 0x6E: '■', 0x6F: '☐', 0x71: '❑', 0x72: '❒', 0x75: '◆', 0x76: '❖', 0x77: '◆', 0xA7: '▪', 0xA8: '☐', 0xD8: '➢', 0xDF: '←', 0xE0: '→', 0xE1: '↑', 0xE2: '↓', 0xE8: '➔', 0xF0: '⇨', 0xFB: '✗', 0xFC: '✓', 0xFD: '☒', 0xFE: '☑' };
+  function symChar(font, code) {
+    code &= 0xFF;
+    if (/^symbol/i.test(font || '')) return SYMBOL[code] || '\uFFFD';
+    if (/^wingdings$/i.test(font || '')) return WING[code] || '•';
+    return code >= 0x20 ? '•' : '';
+  }
+  function symText(font, t) {
+    if (/^symbol/i.test(font || '')) return Array.from(t).map(function (c) {
+      var n = c.charCodeAt(0);
+      return n < 0x100 || (n >= 0xF000 && n <= 0xF0FF) ? (n === 9 || n === 10 ? c : symChar(font, n)) : c;
+    }).join('');
+    return t.replace(/[\uF000-\uF0FF]/g, function (c) { return symChar(/wingdings/i.test(font || '') ? font : 'Symbol', c.charCodeAt(0)); });
+  }
+
+  /* ---------- automatic numbering, shared by .docx and .doc ---------- */
+  function roman(n) {
+    var out = '';
+    [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
+    return out;
+  }
+  function numText(n, fmt) {
+    function alpha(set) { return n < 1 ? '' : set.charAt((n - 1) % set.length).repeat(Math.floor((n - 1) / set.length) + 1); }
+    if (fmt === 'lowerLetter') return alpha('abcdefghijklmnopqrstuvwxyz');
+    if (fmt === 'upperLetter') return alpha('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    if (fmt === 'russianLower') return alpha('абвгдежзиклмнопрстуфхцчшщэюя');
+    if (fmt === 'russianUpper') return alpha('АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ');
+    if (fmt === 'lowerRoman') return roman(n);
+    if (fmt === 'upperRoman') return roman(n).toUpperCase();
+    if (fmt === 'decimalZero') return n < 10 ? '0' + n : String(n);
+    if (fmt === 'none') return '';
+    return String(n);
+  }
+  /* list: { levels: [{ start, fmt, text: '%1.%2', legal }], count: [] } */
+  function nextNumber(list, lvl) {
+    var L = list.levels[lvl];
+    if (!L) return '';
+    if (L.fmt === 'bullet') return '•';
+    list.count = list.count || [];
+    list.count[lvl] = list.count[lvl] === undefined ? L.start : list.count[lvl] + 1;
+    for (var k = lvl + 1; k < 9; k++) if (list.levels[k] && list.levels[k].restart !== 0) list.count[k] = undefined;
+    return L.text.replace(/%([1-9])/g, function (m, d) {
+      var j = d - 1, X = list.levels[j];
+      if (!X) return '';
+      if (list.count[j] === undefined) list.count[j] = X.start;
+      return numText(list.count[j], L.legal && j !== lvl && X.fmt !== 'none' ? 'decimal' : X.fmt);
+    });
+  }
+
+  /* Documents without heading styles: a short line that is all bold is taken as a heading. */
+  function guessHeads(pages) {
+    var has = pages.some(function (p) { return p.blocks.some(function (b) { return b && b.type === 'h'; }); });
+    if (has) return;
+    pages.forEach(function (p) {
+      p.blocks.forEach(function (b) {
+        if (!b || b.type !== 'p' || b.hf || !b.runs || b.text.length > 150 || /[.;,:]$/.test(b.text) || !/\p{L}{2}|[\u4e00-\u9fff]/u.test(b.text)) return;
+        if (b.runs.every(function (r) { return r.b || !r.t.trim(); })) { b.type = 'h'; b.level = 3; }
+      });
+    });
+  }
+
+  /* ---------- Word: .docx .docm .dotx ---------- */
+  async function readDocx(zip, main) {
+    var doc = await zip.xml(main), rels = await readRels(zip, main);
+    async function part(type) { var r = relOf(rels, type)[0]; return r ? zip.xml(r.path) : null; }
+    return convertWord(doc, rels, zip, {
+      styles: await part('styles'), numbering: await part('numbering'), foot: await part('footnotes'), end: await part('endnotes')
+    });
+  }
+
+  async function convertWord(doc, rels, zip, parts) {
+    var getImg = zip ? imgStore(zip) : async function () { return null; };
+
+    var styles = {}, defStyle = '';
+    all(parts.styles, 'style').forEach(function (s) {
+      var id = attr(s, 'styleId'), pPr = kid(s, 'pPr'), rPr = kid(s, 'rPr'), np = kid(pPr, 'numPr');
+      styles[id] = { name: (val(s, 'name') || '').toLowerCase(), base: val(s, 'basedOn'), out: val(pPr, 'outlineLvl'), num: val(np, 'numId'), ilvl: val(np, 'ilvl'), rPr: rPr, brk: flag(pPr, 'pageBreakBefore') };
+      if (attr(s, 'type') === 'paragraph' && /^(1|true)$/.test(attr(s, 'default') || '')) defStyle = id;
+    });
+    function styleGet(id, key) {
+      for (var k = 0; id && styles[id] && k < 20; k++, id = styles[id].base) if (styles[id][key] !== null && styles[id][key] !== undefined) return styles[id][key];
+      return null;
+    }
+    function runProp(id, name) {
+      for (var k = 0; id && styles[id] && k < 20; k++, id = styles[id].base) { var v = flag(styles[id].rPr, name); if (v !== undefined) return v; }
+      return undefined;
+    }
+    function headLevel(id) {
+      for (var k = 0, s = id; s && styles[s] && k < 20; k++, s = styles[s].base) {
+        var m = /^heading (\d)/.exec(styles[s].name);
+        if (m) return Math.min(3, +m[1]);
+        if (styles[s].name === 'title') return 1;
+        if (/^toc/.test(styles[s].name)) return 0;
+      }
+      var o = styleGet(id, 'out');
+      return o !== null && +o < 9 ? Math.min(3, +o + 1) : 0;
+    }
+
+    var abs = {}, nums = {}, absLink = {};
+    function level(l) {
+      return { start: +(val(l, 'start') || (kid(l, 'start') ? 0 : 1)), fmt: val(l, 'numFmt') || val(l, 'nfc') || 'decimal', text: val(l, 'lvlText') || '', legal: flag(l, 'isLgl'), restart: kid(l, 'lvlRestart') ? +val(l, 'lvlRestart') : undefined };
+    }
+    all(parts.numbering, 'abstractNum').forEach(function (a) {
+      var id = attr(a, 'abstractNumId');
+      abs[id] = { levels: [] };
+      kids(a, 'lvl').forEach(function (l) { abs[id].levels[+attr(l, 'ilvl')] = level(l); });
+      if (val(a, 'numStyleLink')) absLink[id] = val(a, 'numStyleLink');
+    });
+    kids(parts.numbering && parts.numbering.documentElement, 'num').forEach(function (n) {
+      nums[attr(n, 'numId')] = { abs: val(n, 'abstractNumId'), over: kids(n, 'lvlOverride') };
+    });
+    function numberFor(numId, ilvl) {
+      var n = nums[numId];
+      if (!n || numId === '0') return '';
+      var a = abs[n.abs];
+      if (a && !a.levels.length && absLink[n.abs]) { var t = nums[styleGet(absLink[n.abs], 'num')]; if (t) a = abs[t.abs]; }
+      if (!a) return '';
+      if (n.over.length && !n.used) {
+        n.used = true;
+        var own = n.over.some(function (o) { return kid(o, 'lvl'); });
+        if (own) n.list = { levels: a.levels.slice(), count: (a.count || []).slice() };
+        n.over.forEach(function (o) {
+          var L = n.list || a, i = +attr(o, 'ilvl'), st = val(o, 'startOverride');
+          if (kid(o, 'lvl')) L.levels[i] = level(kid(o, 'lvl'));
+          if (st !== null && L.levels[i]) { L.levels[i] = Object.assign({}, L.levels[i], { start: +st }); (L.count = L.count || [])[i] = undefined; }
+        });
+      }
+      return nextNumber(n.list || a, ilvl);
+    }
+
+    /* Notes are printed at the end of the page that refers to them. */
+    var notes = {}, noteNo = { foot: 0, end: 0 };
+    [['foot', 'footnote'], ['end', 'endnote']].forEach(function (k) { all(parts[k[0]], k[1]).forEach(function (n) { notes[k[0] + attr(n, 'id')] = n; }); });
+
+    function math(el) {
+      var n = el.localName;
+      if (n === 't') return el.textContent;
+      function sub(name) { return kids(kid(el, name)).map(math).join(''); }
+      function grp(s) { return /^[\p{L}\p{N}.,]*$/u.test(s) ? s : '(' + s + ')'; }
+      if (n === 'f') return grp(sub('num')) + '/' + grp(sub('den'));
+      if (n === 'sSup') return sub('e') + '^' + grp(sub('sup'));
+      if (n === 'sSub') return sub('e') + '_' + grp(sub('sub'));
+      if (n === 'sSubSup') return sub('e') + '_' + grp(sub('sub')) + '^' + grp(sub('sup'));
+      if (n === 'rad') return (sub('deg') ? sub('deg') : '') + '√' + grp(sub('e'));
+      if (n === 'd') return '(' + kids(el, 'e').map(function (e) { return kids(e).map(math).join(''); }).join('; ') + ')';
+      if (n === 'nary') return (val(kid(el, 'naryPr'), 'chr') || '∫') + (sub('sub') ? '_' + grp(sub('sub')) : '') + (sub('sup') ? '^' + grp(sub('sup')) : '') + ' ' + sub('e');
+      if (/Pr$/.test(n)) return '';
+      return kids(el).map(math).join('');
+    }
+
+    /* One paragraph: text runs, pictures and text boxes inside it, and the page breaks it contains. */
+    async function readPara(p, relMap, notesOut) {
+      var pPr = kid(p, 'pPr'), style = val(pPr, 'pStyle') || defStyle, runs = [], extra = [], before = 0, after = 0;
+      function brk() { if (runsText(runs).trim() || extra.length) after++; else before++; }
+      async function picture(el) {
+        var ids = [];
+        all(el, 'blip').forEach(function (b) { ids.push(relId(b, 'embed') || relId(b, 'link')); });
+        all(el, 'imagedata').forEach(function (b) { ids.push(relId(b, 'id')); });
+        for (var i = 0; i < ids.length; i++) {
+          var im = relMap[ids[i]] && await getImg(relMap[ids[i]].path);
+          if (im) extra.push(mkImg(im));
+        }
+        var boxes = all(el, 'txbxContent').filter(function (t) { for (var q = t.parentNode; q && q !== el; q = q.parentNode) if (q.localName === 'txbxContent' || q.localName === 'Fallback') return false; return true; });
+        for (i = 0; i < boxes.length; i++) extra.push.apply(extra, await readFlow(boxes[i], relMap, notesOut));
+        if (!ids.length && !boxes.length) {
+          var dg = all(el, 'relIds')[0], dm = dg && relId(dg, 'dm');
+          var x = dm && relMap[dm] && zip && await zip.xml(relMap[dm].path);
+          if (x) all(x, 'pt').forEach(function (pt) { var b = plain(all(pt, 't').map(function (t) { return t.textContent; }).join('')); if (b) extra.push(b); });
+        }
+      }
+      async function inline(el) {
+        for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+          var n = c.localName;
+          if (n === 'r' && !/math$/.test(c.namespaceURI)) await run(c);
+          else if (n === 'oMath' || n === 'oMathPara') runs.push({ t: math(c), i: true });
+          else if (n === 'AlternateContent') await inline(kid(c, 'Choice') || kid(c, 'Fallback') || c);
+          else if (!/^(pPr|del|moveFrom|sdtPr|sdtEndPr|rPr)$/.test(n)) await inline(c);
+        }
+      }
+      async function run(r) {
+        var pr = kid(r, 'rPr'), cs = val(pr, 'rStyle');
+        function on(name) { var v = flag(pr, name); if (v === undefined && cs) v = runProp(cs, name); return v === undefined ? runProp(style, name) : v; }
+        if (on('vanish')) return;
+        var va = val(pr, 'vertAlign') || (cs && styles[cs] && val(styles[cs].rPr, 'vertAlign')), col = val(pr, 'color'), hl = val(pr, 'highlight'), caps = on('caps');
+        var fnt = attr(kid(pr, 'rFonts'), 'ascii');
+        var f = { b: on('b'), i: on('i'), u: flag(pr, 'u'), s: flag(pr, 'strike'), sup: va === 'superscript', sub: va === 'subscript', c: col && /^[0-9a-f]{6}$/i.test(col) && !/^0{6}$/.test(col) ? '#' + col : '', hl: hl && hl !== 'none' ? hl : '' };
+        function add(t) { runs.push(Object.assign({ t: t }, f)); }
+        for (var c = r.firstElementChild; c; c = c.nextElementSibling) {
+          var n = c.localName;
+          if (n === 'AlternateContent') { c = kid(c, 'Choice') || kid(c, 'Fallback') || c; await picture(c); c = c.parentNode.localName === 'AlternateContent' ? c.parentNode : c; }
+          else if (n === 't') { var t = symText(fnt, c.textContent); add(caps ? t.toUpperCase() : t); }
+          else if (n === 'tab' || n === 'ptab') add('\t');
+          else if (n === 'br') { var bt = attr(c, 'type'); if (bt === 'page') brk(); else if (bt !== 'column') add('\n'); }
+          else if (n === 'cr') add('\n');
+          else if (n === 'lastRenderedPageBreak') brk();
+          else if (n === 'noBreakHyphen') add('‑');
+          else if (n === 'sym') add(symChar(attr(c, 'font'), parseInt(attr(c, 'char'), 16)));
+          else if (n === 'drawing' || n === 'pict' || n === 'object') await picture(c);
+          else if ((n === 'footnoteReference' || n === 'endnoteReference') && notesOut) {
+            var kind = n === 'footnoteReference' ? 'foot' : 'end', mark = '[' + (kind === 'end' ? 'e' : '') + (++noteNo[kind]) + ']';
+            runs.push({ t: mark, sup: true });
+            var body = notes[kind + attr(c, 'id')];
+            if (body) {
+              var bl = await readFlow(body, {}, null);
+              if (bl[0] && bl[0].runs) { bl[0].runs.unshift({ t: mark + ' ' }); bl[0].text = mark + ' ' + bl[0].text; }
+              notesOut.push.apply(notesOut, bl);
+            }
+          }
+        }
+      }
+      await inline(p);
+
+      var np = kid(pPr, 'numPr'), numId = val(np, 'numId') || styleGet(style, 'num'), ilvl = +(val(np, 'ilvl') || styleGet(style, 'ilvl') || 0);
+      var out = [], has = runsText(runs).trim(), lvl = val(pPr, 'outlineLvl');
+      lvl = lvl !== null ? (+lvl < 9 ? Math.min(3, +lvl + 1) : 0) : headLevel(style);
+      var listed = false;
+      if (numId && has && !(np && val(np, 'numId') === '0')) {
+        var mk = numberFor(numId, ilvl);
+        if (mk) { runs.unshift({ t: mk + ' ', b: lvl > 0 }); listed = true; }
+      }
+      var jc = val(pPr, 'jc'), x = { al: /^(center|right)$/.test(jc || '') ? jc : jc === 'end' ? 'right' : '' };
+      if (listed && !lvl) x.ind = ilvl;
+      if (has) out.push(mkText(lvl ? 'h' : 'p', runs, lvl ? { level: lvl, al: x.al } : x));
+      if (flag(pPr, 'pageBreakBefore') || (flag(pPr, 'pageBreakBefore') === undefined && styleGet(style, 'brk'))) before = Math.max(1, before);
+      return { blocks: out.concat(extra), before: before, after: after, sect: kid(pPr, 'sectPr') };
+    }
+
+    async function readTable(t, relMap, notesOut) {
+      var rows = [], open = {}, breaks = 0;
+      async function each(el) {
+        for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+          if (c.localName === 'tr') await row(c);
+          else if (/^(sdt|sdtContent|ins|customXml|moveTo)$/.test(c.localName)) await each(c);
+        }
+      }
+      async function row(tr) {
+        var trPr = kid(tr, 'trPr'), col = +(val(trPr, 'gridBefore') || 0), out = [];
+        if (kid(trPr, 'del')) return;
+        if (all(tr, 'lastRenderedPageBreak').length) breaks++;
+        var tcs = [];
+        (function find(el) { kids(el).forEach(function (c) { if (c.localName === 'tc') tcs.push(c); else if (/^(sdt|sdtContent|customXml)$/.test(c.localName)) find(c); }); })(tr);
+        if (col) out.push({ cs: col, rs: 1, blocks: [] });
+        for (var i = 0; i < tcs.length; i++) {
+          var pr = kid(tcs[i], 'tcPr'), span = +(val(pr, 'gridSpan') || 1), vm = kid(pr, 'vMerge');
+          var inner = await readFlow(tcs[i], relMap, notesOut);
+          if (vm && (attr(vm, 'val') || 'continue') === 'continue' && open[col]) {
+            open[col].rs++;
+            open[col].blocks.push.apply(open[col].blocks, inner);
+          } else {
+            var cell = { cs: span, rs: 1, blocks: inner };
+            open[col] = vm ? cell : null;
+            out.push(cell);
+          }
+          col += span;
+        }
+        rows.push(out);
+      }
+      await each(t);
+      return { blocks: mkTable(rows), breaks: breaks };
+    }
+
+    /* Content of a cell, note, text box or header: blocks without pages. */
+    async function readFlow(el, relMap, notesOut) {
+      var out = [];
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+        var n = c.localName;
+        if (n === 'p') out.push.apply(out, (await readPara(c, relMap, notesOut)).blocks);
+        else if (n === 'tbl') out.push.apply(out, (await readTable(c, relMap, notesOut)).blocks);
+        else if (n === 'AlternateContent') out.push.apply(out, await readFlow(kid(c, 'Choice') || c, relMap, notesOut));
+        else if (!/Pr$|^(del|moveFrom)$/.test(n) && c.firstElementChild) out.push.apply(out, await readFlow(c, relMap, notesOut));
+      }
+      return out;
+    }
+
+    var body = all(doc, 'body')[0];
+    if (!body) throw new Error('no body');
+    var exact = all(body, 'lastRenderedPageBreak').length > 0;
+    var pages = [], sects = [], cur = { blocks: [], notes: [], no: 1, sect: 0 };
+    function newPage(k) {
+      if (cur.blocks.length) { pages.push(cur); cur = { blocks: [], notes: [], no: cur.no + (cur.more || 0) + 1, sect: sects.length }; }
+      if (k > 1) cur.no += k - 1;
+      cur.sect = sects.length;
+    }
+    async function flow(el) {
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+        var n = c.localName, r;
+        if (n === 'p') {
+          r = await readPara(c, rels, cur.notes);
+          if (r.before) {
+            var moved = cur.notes.splice(cur.seen || 0);
+            newPage(1);
+            cur.notes = cur.notes.concat(moved);
+          }
+          cur.blocks.push.apply(cur.blocks, r.blocks);
+          cur.seen = cur.notes.length;
+          if (r.after) newPage(r.after);
+          if (r.sect) { sects.push(r.sect); if (val(r.sect, 'type') !== 'continuous') newPage(1); }
+        } else if (n === 'tbl') {
+          r = await readTable(c, rels, cur.notes);
+          cur.blocks.push.apply(cur.blocks, r.blocks);
+          cur.seen = cur.notes.length;
+          if (r.breaks) cur.more = (cur.more || 0) + r.breaks;
+        } else if (n === 'sectPr') sects.push(c);
+        else if (!/Pr$|^(del|moveFrom)$/.test(n)) await flow(c);
+      }
+    }
+    await flow(body);
+    if (cur.blocks.length || !pages.length) pages.push(cur);
+
+    /* Headers and footers, marked so that the "hide" switch applies to them. */
+    var hf = [], last = {};
+    for (var i = 0; i < sects.length; i++) {
+      var refs = kids(sects[i]).filter(function (c) { return /^(header|footer)Reference$/.test(c.localName); });
+      last = Object.assign({}, last);
+      for (var j = 0; j < refs.length; j++) {
+        var ty = attr(refs[j], 'type') || 'default', rl = rels[relId(refs[j], 'id')];
+        if (!rl || !zip || ty === 'even') continue;
+        var x = await zip.xml(rl.path);
+        if (!x) continue;
+        var bl = await readFlow(x.documentElement, await readRels(zip, rl.path), null);
+        last[refs[j].localName + ty] = bl.filter(function (b) { return b.type !== 'img'; }).map(function (b) { b.hf = true; if (b.type === 'h') b.type = 'p'; return b; });
+      }
+      hf.push({ set: last, title: flag(sects[i], 'titlePg') });
+    }
+    var firstOf = {}, total = pages[pages.length - 1].no + (pages[pages.length - 1].more || 0);
+    var result = pages.map(function (p) {
+      var h = hf[Math.min(p.sect, hf.length - 1)] || { set: {} }, first = h.title && !firstOf[p.sect];
+      firstOf[p.sect] = 1;
+      var key = first ? 'first' : 'default';
+      return {
+        blocks: (h.set['headerReference' + key] || []).concat(p.blocks, p.notes, h.set['footerReference' + key] || []),
+        label: exact ? 'TRANG ' + p.no + (p.more ? '–' + (p.no + p.more) : '') + ' / ' + total : ''
+      };
+    });
+    if (!exact) result = splitPages(result);
+    guessHeads(result);
+    return { pages: result };
+  }
+
+  function splitPages(pages) {
+    var out = [];
+    pages.forEach(function (p) { splitParts(p.blocks).forEach(function (b) { out.push({ blocks: b, label: '' }); }); });
+    return out;
+  }
+
+  /* ---------- PowerPoint: .pptx .pptm .ppsx .potx ---------- */
+  async function readPptx(zip, main) {
+    var pres = await zip.xml(main), rels = await readRels(zip, main), getImg = imgStore(zip), out = [];
+    var ids = all(pres, 'sldId');
+
+    function textBody(tx, asHead) {
+      var blocks = [], count = {};
+      kids(tx, 'p').forEach(function (p) {
+        var pPr = kid(p, 'pPr'), lvl = +(attr(pPr, 'lvl') || 0), runs = [];
+        kids(p).forEach(function (r) {
+          if (r.localName === 'br') { runs.push({ t: '\n' }); return; }
+          if (r.localName === 'AlternateContent' || r.localName === 'm') { runs.push({ t: all(r, 't').map(function (t) { return t.textContent; }).join('') }); return; }
+          if (r.localName !== 'r' && r.localName !== 'fld') return;
+          var pr = kid(r, 'rPr'), base = +(attr(pr, 'baseline') || 0), t = kid(r, 't'), clr = kid(kid(pr, 'solidFill'), 'srgbClr');
+          runs.push({ t: symText(attr(kid(pr, 'latin') || kid(pr, 'sym'), 'typeface'), t ? t.textContent.replace(/[\v]/g, '\n') : ''), b: attr(pr, 'b') === '1', i: attr(pr, 'i') === '1', u: /^(sng|dbl)/.test(attr(pr, 'u') || ''), sup: base > 0, sub: base < 0, c: clr && !/^f{6}$/i.test(attr(clr, 'val')) ? '#' + attr(clr, 'val') : '' });
+        });
+        if (!runsText(runs).trim()) return;
+        var auto = kid(pPr, 'buAutoNum'), mark = '';
+        if (auto) {
+          count[lvl] = count[lvl] === undefined ? +(attr(auto, 'startAt') || 1) : count[lvl] + 1;
+          var ty = attr(auto, 'type') || '';
+          mark = numText(count[lvl], /^alphaLc/.test(ty) ? 'lowerLetter' : /^alphaUc/.test(ty) ? 'upperLetter' : /^romanLc/.test(ty) ? 'lowerRoman' : /^romanUc/.test(ty) ? 'upperRoman' : 'decimal') + (/Period$/.test(ty) ? '. ' : /Paren/.test(ty) ? ') ' : ' ');
+        } else if (kid(pPr, 'buChar')) mark = '• ';
+        for (var k in count) if (+k > lvl || (+k === lvl && !auto)) delete count[k];
+        if (mark) runs.unshift({ t: mark });
+        blocks.push(mkText('p', runs, { ind: lvl }));
+      });
+      if (asHead && blocks.length) {
+        var t = blocks.map(function (b) { return b.text; }).join(' ').replace(/\s+/g, ' ');
+        if (t.length <= 200) return [heading(t, 2)];
+      }
+      return blocks;
+    }
+
+    async function shapes(tree, rel, title) {
+      var blocks = [];
+      for (var c = tree.firstElementChild; c; c = c.nextElementSibling) {
+        var n = c.localName;
+        if (n === 'AlternateContent') { blocks.push.apply(blocks, await shapes(kid(c, 'Choice') || c, rel, title)); continue; }
+        if (n === 'grpSp') { blocks.push.apply(blocks, await shapes(c, rel, title)); continue; }
+        if (n === 'sp') {
+          var ph = all(kid(c, 'nvSpPr'), 'ph')[0], ty = ph ? attr(ph, 'type') || '' : '';
+          var b = textBody(kid(c, 'txBody'), /^(title|ctrTitle)$/.test(ty));
+          if (/^(ftr|sldNum|dt|hdr)$/.test(ty)) b.forEach(function (x) { x.hf = true; });
+          if (/^(title|ctrTitle)$/.test(ty)) title.push.apply(title, b); else blocks.push.apply(blocks, b);
+        }
+        var pics = [];
+        if (n === 'pic' || n === 'sp') pics = all(kid(c, 'blipFill') || (n === 'sp' ? kid(kid(c, 'spPr'), 'blipFill') : null), 'blip');
+        for (var i = 0; i < pics.length; i++) {
+          var r = rel[relId(pics[i], 'embed')], im = r && await getImg(r.path);
+          if (im) blocks.push(mkImg(im));
+        }
+        if (n === 'graphicFrame') {
+          var tbl = all(c, 'tbl')[0];
+          if (tbl) blocks.push.apply(blocks, mkTable(kids(tbl, 'tr').map(function (tr) {
+            return kids(tr, 'tc').filter(function (tc) { return attr(tc, 'hMerge') !== '1' && attr(tc, 'vMerge') !== '1'; }).map(function (tc) {
+              return { cs: +(attr(tc, 'gridSpan') || 1), rs: +(attr(tc, 'rowSpan') || 1), blocks: textBody(kid(tc, 'txBody')) };
+            });
+          })));
+          var dg = all(c, 'relIds')[0], dm = dg && rel[relId(dg, 'dm')], x = dm && await zip.xml(dm.path);
+          if (x) all(x, 'pt').forEach(function (pt) { blocks.push.apply(blocks, textBody(kid(pt, 't'))); });
+        }
+      }
+      return blocks;
+    }
+
+    for (var i = 0; i < ids.length; i++) {
+      setStatus('Đang đọc slide ' + (i + 1) + ' / ' + ids.length + '…');
+      var r = rels[relId(ids[i], 'id')], x = r && await zip.xml(r.path);
+      if (!x) continue;
+      var rel = await readRels(zip, r.path), title = [], body = await shapes(all(x, 'spTree')[0], rel, title);
+      var blocks = title.concat(body), nr = relOf(rel, 'notesSlide')[0], nx = nr && await zip.xml(nr.path);
+      if (nx) {
+        var nb = [];
+        all(nx, 'sp').forEach(function (sp) { var ph = all(sp, 'ph')[0]; if (ph && attr(ph, 'type') === 'body') nb.push.apply(nb, textBody(kid(sp, 'txBody'))); });
+        if (nb.length) blocks = blocks.concat([plain('Ghi chú của người trình bày:', { ui: true })], nb);
+      }
+      out.push({ blocks: blocks, label: 'SLIDE ' + (i + 1) + ' / ' + ids.length + (attr(x.documentElement, 'show') === '0' ? ' (ẩn)' : '') });
+    }
+    return { pages: out };
+  }
+
+  /* ---------- OpenDocument: .odt .odp ---------- */
+  async function readOdf(zip, slides) {
+    var x = await zip.xml('content.xml'), sx = await zip.xml('styles.xml'), getImg = imgStore(zip), st = {}, lists = {};
+    [sx, x].forEach(function (d) {
+      all(d, 'style').forEach(function (s) {
+        var tp = kid(s, 'text-properties'), pp = kid(s, 'paragraph-properties'), pos = attr(tp, 'text-position') || '';
+        st[attr(s, 'name')] = { b: attr(tp, 'font-weight') ? attr(tp, 'font-weight') === 'bold' : undefined, i: attr(tp, 'font-style') ? attr(tp, 'font-style') === 'italic' : undefined, sup: /^(super|[1-9])/.test(pos), sub: /^(sub|-)/.test(pos), brk: attr(pp, 'break-before') === 'page', base: attr(s, 'parent-style-name'), hide: attr(tp, 'display') === 'none', font: attr(tp, 'font-name') || undefined, title: attr(s, 'name') === 'Title' || undefined };
+      });
+      all(d, 'list-style').forEach(function (l) {
+        lists[attr(l, 'name')] = kids(l).reduce(function (o, k) {
+          o[attr(k, 'level')] = { num: k.localName === 'list-level-style-number' && attr(k, 'num-format'), pre: attr(k, 'num-prefix') || '', suf: attr(k, 'num-suffix') || '', show: +(attr(k, 'display-levels') || 1), start: +(attr(k, 'start-value') || 1) };
+          return o;
+        }, {});
+      });
+    });
+    var FMT = { a: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman' };
+    function look(name, key) { for (var k = 0; name && st[name] && k < 20; k++, name = st[name].base) if (st[name][key] !== undefined) return st[name][key]; }
+    var pages = [{ blocks: [], notes: [] }], soft = false, noteNo = 0;
+    function page() { return pages[pages.length - 1]; }
+    function turn() { if (page().blocks.length) pages.push({ blocks: [], notes: [] }); }
+
+    async function inline(el, f, runs, extra) {
+      for (var c = el.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { runs.push(Object.assign({}, f, { t: symText(f.font, c.nodeValue.replace(/[ \t\r\n]+/g, ' ')) })); continue; }
+        if (c.nodeType !== 1) continue;
+        var n = c.localName;
+        if (n === 's') runs.push({ t: ' '.repeat(+(attr(c, 'c') || 1)) });
+        else if (n === 'tab') runs.push({ t: '\t' });
+        else if (n === 'line-break') runs.push({ t: '\n' });
+        else if (n === 'note') {
+          var mark = '[' + (++noteNo) + ']', nb = await flow(kid(c, 'note-body'), 0);
+          runs.push({ t: mark, sup: true });
+          if (nb[0] && nb[0].runs) { nb[0].runs.unshift({ t: mark + ' ' }); nb[0].text = mark + ' ' + nb[0].text; }
+          page().notes.push.apply(page().notes, nb);
+        }
+        else if (n === 'frame' || n === 'g' || n === 'custom-shape') extra.push.apply(extra, await frame(c));
+        else if (n === 'soft-page-break') extra.soft = true;
+        else if (!/^(annotation|annotation-end|tracked-changes|change|page-number|bookmark.*)$/.test(n)) {
+          var s = attr(c, 'style-name'), g = Object.assign({}, f);
+          if (s) { ['b', 'i', 'sup', 'sub'].forEach(function (k) { var v = look(s, k); if (v !== undefined) g[k] = v || (k !== 'b' && k !== 'i' && f[k]); }); if (look(s, 'hide')) continue; g.font = look(s, 'font') || f.font; }
+          await inline(c, g, runs, extra);
+        }
+      }
+    }
+    async function frame(c) {
+      var out = [], im = !kid(c, 'table') && kid(c, 'image');
+      if (im) { var g = await getImg(decodeURIComponent(attr(im, 'href') || '').replace(/^\.\//, '')); if (g) out.push(mkImg(g)); return out; }
+      return kid(c, 'table') ? table(kid(c, 'table')) : flow(c, 0);
+    }
+    var outline = { levels: [] };
+    all(sx, 'outline-level-style').forEach(function (l) {
+      var nf = attr(l, 'num-format'), lv = +attr(l, 'level'), show = +(attr(l, 'display-levels') || 1), t = '';
+      for (var k = lv - show + 1; k <= lv; k++) t += (t ? '.' : '') + '%' + k;
+      outline.levels[lv - 1] = { fmt: nf ? FMT[nf] || 'decimal' : 'none', start: +(attr(l, 'start-value') || 1), text: nf ? (attr(l, 'num-prefix') || '') + t + (attr(l, 'num-suffix') || '') : '' };
+    });
+    async function para(c, mark, depth, top) {
+      var s = attr(c, 'style-name'), runs = [], extra = [];
+      await inline(c, { b: look(s, 'b'), i: look(s, 'i') }, runs, extra);
+      if (top && look(s, 'brk')) turn();
+      var head = c.localName === 'h' && attr(c, 'is-list-header') !== 'true', lv = Math.max(1, +(attr(c, 'outline-level') || 1));
+      if (head && runsText(runs).trim()) mark = nextNumber(outline, lv - 1) || mark;
+      if (mark && runsText(runs).trim()) runs.unshift({ t: mark + ' ' });
+      if (look(s, 'title')) { head = true; lv = 1; }
+      var b = mkText(head ? 'h' : 'p', runs, head ? { level: Math.min(3, lv) } : { ind: depth });
+      var out = (b ? [b] : []).concat(extra);
+      out.soft = extra.soft;
+      return out;
+    }
+    async function list(el, depth, style, counts, top) {
+      var out = [], own = attr(el, 'style-name') || style, L = (lists[own] || {})[depth + 1], n = L ? L.start : 1, its = kids(el);
+      if (attr(el, 'continue-numbering') === 'true' || attr(el, 'continue-list')) n = (list['n' + own + depth] || 0) + 1;
+      for (var i = 0; i < its.length; i++) {
+        if (attr(its[i], 'start-value')) n = +attr(its[i], 'start-value');
+        var mark = '', first = true, c2 = counts.concat([n]);
+        if (its[i].localName === 'list-item') {
+          mark = L && L.num ? L.pre + c2.slice(-L.show).map(function (v, k, a) { var X = (lists[own] || {})[depth + 1 - (a.length - 1 - k)]; return numText(v, FMT[X && X.num] || 'decimal'); }).join('.') + L.suf : L && L.num === '' ? '' : '•';
+        }
+        var ks = kids(its[i]);
+        for (var k = 0; k < ks.length; k++) {
+          if (ks[k].localName === 'list') out.push.apply(out, await list(ks[k], depth + 1, own, c2, top));
+          else if (/^(p|h)$/.test(ks[k].localName)) { out.push.apply(out, await para(ks[k], first ? mark : '', depth, false)); first = false; }
+        }
+        list['n' + own + depth] = n;
+        if (its[i].localName === 'list-item') n++;
+      }
+      return out;
+    }
+    async function table(t) {
+      var rows = [], trs = [];
+      (function find(el) { kids(el).forEach(function (c) { if (c.localName === 'table-row') trs.push(c); else if (/^table-(header-rows|rows|row-group)$/.test(c.localName)) find(c); }); })(t);
+      for (var i = 0; i < trs.length; i++) {
+        var row = [], cs = kids(trs[i], 'table-cell');
+        for (var k = 0; k < cs.length; k++) {
+          var rep = Math.min(50, +(attr(cs[k], 'number-columns-repeated') || 1));
+          for (var q = 0; q < rep; q++) row.push({ cs: +(attr(cs[k], 'number-columns-spanned') || 1), rs: +(attr(cs[k], 'number-rows-spanned') || 1), blocks: await flow(cs[k], 0) });
+        }
+        rows.push(row);
+      }
+      return mkTable(rows);
+    }
+    async function flow(el, depth, top) {
+      var out = [];
+      for (var c = el && el.firstElementChild; c; c = c.nextElementSibling) {
+        var n = c.localName, b = [], after = false;
+        if (n === 'p' || n === 'h') { b = await para(c, '', 0, top); after = b.soft; }
+        else if (n === 'list') b = await list(c, 0, '', [], top);
+        else if (n === 'table') b = await table(c);
+        else if (n === 'frame' || n === 'custom-shape' || n === 'g' || n === 'text-box') b = n === 'text-box' ? await flow(c, 0) : await frame(c);
+        else if (n === 'soft-page-break') { if (top) { soft = true; turn(); } }
+        else if (n === 'page') {
+          turn();
+          b = await flow(c, 0);
+          var nt = kid(c, 'notes') ? (await flow(kid(c, 'notes'), 0)).filter(function (x) { return x.runs; }) : [];
+          if (nt.length) b = b.concat([plain('Ghi chú của người trình bày:', { ui: true })], nt);
+        }
+        else if (!/^(forms|tracked-changes|sequence-decls|variable-decls|notes|.*-source|settings)$/.test(n)) b = await flow(c, depth, top);
+        if (top) { page().blocks.push.apply(page().blocks, b); if (after) { soft = true; turn(); } } else out.push.apply(out, b);
+      }
+      return out;
+    }
+    await flow(all(x, 'body')[0], 0, true);
+    if (!page().blocks.length && pages.length > 1) pages.pop();
+    var res = pages.map(function (p, i) {
+      if (slides && p.blocks[0] && p.blocks[0].type === 'p' && !p.blocks[0].ui && p.blocks[0].text.length <= 150) { p.blocks[0].type = 'h'; p.blocks[0].level = 2; }
+      return { blocks: p.blocks.concat(p.notes), label: slides ? 'SLIDE ' + (i + 1) + ' / ' + pages.length : soft ? 'TRANG ' + (i + 1) + ' / ' + pages.length : '' };
+    });
+    if (!slides && !soft) res = splitPages(res);
+    if (!slides) guessHeads(res);
+    return { pages: res };
+  }
+
+  /* ---------- spreadsheets ---------- */
+  /* SheetJS runs in its own worker, so a big workbook does not freeze the page. */
+  function sheetWorker(bytes) {
+    var src = 'try { importScripts("' + CDNJS + 'xlsx/0.18.5/xlsx.full.min.js"); } catch (e) { try { importScripts("' + JSD + 'xlsx@0.18.5/dist/xlsx.full.min.js"); } catch (e2) { postMessage({ lib: 1 }); } }\n' +
+      'onmessage = ' + function (ev) {
+        try {
+          var X = self.XLSX, max = ev.data.max, wb = X.read(ev.data.bytes, { type: 'array', cellFormula: false, cellHTML: false, sheetRows: max + 1, dateNF: 'yyyy-mm-dd' });
+          var meta = (wb.Workbook || {}).Sheets || [], out = [];
+          wb.SheetNames.forEach(function (name, i) {
+            var ws = wb.Sheets[name], rows = [], full = ws['!fullref'] || ws['!ref'];
+            if (!ws['!ref']) { out.push({ name: name, rows: [], total: 0, merges: [] }); return; }
+            var r = X.utils.decode_range(ws['!ref']), endR = Math.min(r.e.r, max - 1), endC = Math.min(r.e.c, 255);
+            for (var R = 0; R <= endR; R++) {
+              var row = [];
+              for (var C = 0; C <= endC; C++) {
+                var c = ws[X.utils.encode_cell({ r: R, c: C })], t = '';
+                if (c) t = c.w !== undefined ? c.w : c.v === undefined || c.v === null ? '' : String(c.v);
+                if (t) row[C] = String(t).trim();
+              }
+              rows.push(row);
+            }
+            out.push({ name: name, hidden: !!(meta[i] && meta[i].Hidden), rows: rows, total: X.utils.decode_range(full).e.r + 1, merges: ws['!merges'] || [] });
+          });
+          postMessage({ sheets: out });
+        } catch (e) { postMessage({ error: String(e && e.message || e) }); }
+      } + ';';
+    return new Promise(function (ok, fail) {
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+      function end() { w.terminate(); URL.revokeObjectURL(url); }
+      w.onmessage = function (e) {
+        end();
+        if (e.data.sheets) ok(e.data.sheets);
+        else if (e.data.lib) fail(new UserError('Không tải được thư viện đọc bảng tính. Hãy kiểm tra kết nối mạng rồi thử lại.'));
+        else fail(/password|encrypt/i.test(e.data.error) ? new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.') : new Error(e.data.error));
+      };
+      w.onerror = function (e) { end(); fail(new Error(e.message || 'worker')); };
+      w.postMessage({ bytes: bytes, max: MAX_ROWS });
+    });
+  }
+
+  /* One sheet as tables of at most 200 rows; empty rows and columns are left out. */
+  function sheetPages(sh, i, n) {
+    var label = 'SHEET ' + (i + 1) + ' / ' + n + ': ' + sh.name + (sh.hidden ? ' (ẩn)' : '');
+    var rowIdx = [], used = {}, covered = {}, span = {};
+    sh.rows.forEach(function (r, k) { var any = false; r.forEach(function (t, c) { if (t) { any = true; used[c] = 1; } }); if (any) rowIdx.push(k); });
+    var cols = Object.keys(used).map(Number).sort(function (a, b) { return a - b; });
+    if (!rowIdx.length) return [{ blocks: [heading(sh.name, 1)].filter(Boolean), label: label }];
+    sh.merges.forEach(function (m) {
+      if (m.e.r - m.s.r > 1000) return;
+      span[m.s.r + ',' + m.s.c] = m;
+      for (var r = m.s.r; r <= Math.min(m.e.r, MAX_ROWS); r++) for (var c = m.s.c; c <= Math.min(m.e.c, 255); c++) if (r !== m.s.r || c !== m.s.c) covered[r + ',' + c] = 1;
+    });
+    var out = [], PER = 200;
+    for (var at = 0; at < rowIdx.length; at += PER) {
+      var part = rowIdx.slice(at, at + PER);
+      var rows = part.map(function (r) {
+        var row = [];
+        cols.forEach(function (c) {
+          if (covered[r + ',' + c]) {
+            /* its first cell may lie in the previous part, or in a column that is left out */
+            for (var k in span) { var m = span[k]; if (r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) { if (m.s.r >= part[0] && used[m.s.c] && sh.rows[m.s.r].some(Boolean)) return; break; } }
+          }
+          var t = sh.rows[r][c] || '', m2 = span[r + ',' + c], cell = { cs: 1, rs: 1, blocks: t ? [plain(t)] : [] };
+          if (m2) {
+            cell.cs = cols.filter(function (x) { return x >= m2.s.c && x <= m2.e.c; }).length || 1;
+            cell.rs = part.filter(function (x) { return x >= m2.s.r && x <= m2.e.r; }).length || 1;
+          }
+          row.push(cell);
+        });
+        return row.length ? row : [{ cs: 1, rs: 1, blocks: [] }];
+      });
+      var b = mkTable(rows, at > 0);
+      if (!at) b.unshift(heading(sh.name, 1));
+      out.push({ blocks: b, label: label + (rowIdx.length > PER ? ' (dòng ' + (part[0] + 1) + '–' + (part[part.length - 1] + 1) + ')' : '') });
+    }
+    return out;
+  }
+
+  async function readSheets(bytes, zip) {
+    var sheets = await sheetWorker(bytes), pages = [], cut = [];
+    sheets.forEach(function (sh, i) {
+      pages.push.apply(pages, sheetPages(sh, i, sheets.length));
+      if (sh.total > MAX_ROWS) cut.push(sh.name);
+    });
+    if (zip) {
+      var pics = zip.names.filter(function (n) { return /^(xl\/media|Pictures)\/./i.test(n); }), blocks = [];
+      for (var i = 0; i < pics.length; i++) blocks.push(mkImg(makeImg(await zip.bytes(pics[i]), pics[i])));
+      if (blocks.length) pages.push({ blocks: [heading('Hình trong bảng tính', 1)].concat(blocks), label: 'HÌNH TRONG FILE' });
+    }
+    return { pages: pages, warn: cut.length ? 'Sheet ' + cut.join(', ') + ' quá dài, chỉ hiển thị ' + MAX_ROWS + ' dòng đầu.' : '' };
+  }
+
+  /* CSV is read as plain text, so that no value is turned into a number or a date. */
+  function readCsv(text, name, ext) {
+    var first = text.slice(0, 20000), seps = ext === 'tsv' ? ['\t'] : [',', ';', '\t', '|'], sep = seps[0], top = -1;
+    var m = /^sep=(.)\r?\n/.exec(text);
+    if (m) { sep = m[1]; text = text.slice(m[0].length); }
+    else seps.forEach(function (s) {
+      var counts = first.replace(/"(?:[^"]|"")*"/g, '').split(/\r?\n/).filter(Boolean).slice(0, 20).map(function (l) { return l.split(s).length - 1; });
+      var lo = Math.min.apply(null, counts), sum = counts.reduce(function (a, b) { return a + b; }, 0) / (counts.length || 1);
+      if (lo * 100 + sum > top && sum > 0) { top = lo * 100 + sum; sep = s; }
+    });
+    var rows = [], row = [], cur = '', q = false;
+    for (var i = 0; i < text.length && rows.length <= MAX_ROWS; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"' && !cur) q = true;
+      else if (c === sep) { row.push(cur.trim()); cur = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur.trim()); rows.push(row); row = []; cur = ''; }
+      else cur += c;
+    }
+    if (cur || row.length) { row.push(cur.trim()); rows.push(row); }
+    var over = rows.length > MAX_ROWS;
+    var pages = sheetPages({ name: name, rows: rows.slice(0, MAX_ROWS), merges: [] }, 0, 1);
+    pages.forEach(function (p, k) { p.label = 'PHẦN ' + (k + 1) + ' / ' + pages.length; });
+    if (pages[0].blocks.length > 1) pages[0].blocks.shift();
+    return { pages: pages, warn: over ? 'File quá dài, chỉ hiển thị ' + MAX_ROWS + ' dòng đầu.' : '' };
+  }
+
+  /* ---------- plain text, Markdown, subtitles, code ---------- */
+  function readText(text, ext) {
+    var over = text.length > MAX_CHARS, blocks = [];
+    text = text.slice(0, MAX_CHARS).replace(/\r\n?/g, '\n').replace(/\0/g, '');
+    if (/^(md|markdown|mdx)$/.test(ext)) blocks = markdown(text);
+    else text.split(/\n[ \t]*\n+/).forEach(function (p) {
+      p = p.replace(/^\n+|\s+$/g, '');
+      while (p.length > 8000) { var at = p.lastIndexOf('\n', 8000); if (at < 1000) at = 8000; blocks.push(plain(p.slice(0, at), { pre: true })); p = p.slice(at).replace(/^\n/, ''); }
+      blocks.push(plain(p, { pre: true }));
+    });
+    return { pages: splitPages([{ blocks: blocks.filter(Boolean) }]), warn: over ? 'File quá dài, chỉ hiển thị phần đầu (3 triệu ký tự).' : '' };
+  }
+
+  function markdown(text) {
+    var blocks = [], para = [], lines = text.split('\n'), i;
+    function runs(s) {
+      var out = [], re = /(\*\*|__)(.+?)\1|(\*|_)(?=\S)(.+?)\3(?![\p{L}\p{N}])|`([^`]+)`|!?\[([^\]]*)\]\([^)]*\)/gu, m, at = 0;
+      while ((m = re.exec(s))) {
+        if (m[3] === '_' && m.index && /[\p{L}\p{N}]/u.test(s[m.index - 1])) { re.lastIndex = m.index + 1; continue; }
+        out.push({ t: s.slice(at, m.index) }, { t: m[2] || m[4] || m[5] || m[6] || '', b: !!m[2], i: !!m[4] });
+        at = re.lastIndex;
+      }
+      out.push({ t: s.slice(at) });
+      return out;
+    }
+    function flush() { if (para.length) blocks.push(mkText('p', runs(para.join(' ')))); para = []; }
+    for (i = 0; i < lines.length; i++) {
+      var l = lines[i], m;
+      if (/^\s*(```|~~~)/.test(l)) {
+        flush();
+        var code = [], fence = l.trim().slice(0, 3);
+        for (i++; i < lines.length && lines[i].trim().slice(0, 3) !== fence; i++) code.push(lines[i]);
+        blocks.push(plain(code.join('\n'), { pre: true }));
+      } else if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*$/.exec(l))) { flush(); blocks.push(mkText('h', runs(m[2]), { level: Math.min(3, m[1].length) })); }
+      else if (/\|/.test(l) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || '')) {
+        flush();
+        var rows = [];
+        for (var k = i; k < lines.length && /\|/.test(lines[k]); k++) if (k !== i + 1) rows.push(lines[k].trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(function (c) { var b = mkText('p', runs(c.replace(/\\\|/g, '|').trim())); return { cs: 1, rs: 1, blocks: b ? [b] : [] }; }));
+        blocks.push.apply(blocks, mkTable(rows));
+        i = k - 1;
+      } else if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l)) && !/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); para = []; var t = runs(m[3]); t.unshift({ t: (/\d/.test(m[2]) ? m[2] : '•') + ' ' }); blocks.push(mkText('p', t, { ind: Math.floor(m[1].length / 2) })); }
+      else if (!l.trim() || /^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) flush();
+      else para.push(l.trim().replace(/^>\s?/, ''));
+    }
+    flush();
+    return blocks.filter(Boolean);
+  }
+
+  /* ---------- HTML, also used for e-books and mail ---------- */
+  var BLOCK = /^(address|article|aside|blockquote|body|caption|center|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|header|hr|li|main|nav|ol|p|section|summary|title|ul|v|stanza|poem|epigraph|subtitle|text-author|annotation|cite)$/;
+
+  async function htmlBlocks(root, getImg) {
+    var out = [], runs = [], ctx = { head: 0, mark: '', ind: 0 };
+    function flush() {
+      var rs = runs, first = true;
+      runs = [];
+      if (!ctx.pre) {
+        var gap = true;
+        rs.forEach(function (r) {
+          r.t = r.t.replace(/[ \t\r\f\n]+/g, ' ').replace(/\u0001/g, '\n').replace(/ ?\n ?/g, '\n');
+          if (gap) r.t = r.t.replace(/^ /, '');
+          if (r.t) gap = /[ \n]$/.test(r.t);
+        });
+        rs.forEach(function (r) { if (first) r.t = r.t.replace(/^\s+/, ''); if (r.t) first = false; });
+      }
+      if (!runsText(rs).trim()) return;
+      if (ctx.mark) { rs.unshift({ t: ctx.mark + ' ' }); ctx.mark = ''; }
+      out.push(mkText(ctx.head ? 'h' : 'p', rs, ctx.head ? { level: ctx.head } : { ind: ctx.ind, pre: !!ctx.pre }));
+    }
+    async function walk(el, f) {
+      for (var c = el.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3 || c.nodeType === 4) { runs.push(Object.assign({}, f, { t: c.nodeValue })); continue; }
+        if (c.nodeType !== 1) continue;
+        var n = c.localName.toLowerCase(), css = c.getAttribute('style') || '';
+        if (/^(script|style|head|noscript|template|iframe|object|select|textarea|button|binary|description|svg)$/.test(n) || /display\s*:\s*none/i.test(css) || c.hasAttribute('hidden')) continue;
+        if (n === 'br') { runs.push({ t: ctx.pre ? '\n' : '\u0001' }); continue; }
+        if (n === 'img' || n === 'image') {
+          var im = await getImg(attr(c, 'src') || attr(c, 'href') || '');
+          if (im) { flush(); out.push(mkImg(im)); }
+          continue;
+        }
+        if (n === 'input') continue;
+        if (n === 'table') { flush(); await table(c, f); continue; }
+        var g = Object.assign({}, f);
+        if (/^(b|strong|th)$/.test(n) || /font-weight\s*:\s*(bold|[6-9]00)/i.test(css)) g.b = true;
+        if (/^(i|em|cite|emphasis)$/.test(n) || /font-style\s*:\s*italic/i.test(css)) g.i = true;
+        if (n === 'u') g.u = true;
+        if (/^(s|del|strike|strikethrough)$/.test(n)) g.s = true;
+        if (n === 'sup' || /vertical-align\s*:\s*super/i.test(css)) g.sup = true;
+        if (n === 'sub' || /vertical-align\s*:\s*sub\b/i.test(css)) g.sub = true;
+        var h = /^h([1-6])$/.exec(n);
+        if (h || (n === 'title' && c.namespaceURI !== 'http://www.w3.org/1999/xhtml')) { flush(); ctx.head = h ? Math.min(3, +h[1]) : 2; await walk(c, g); if (!h) runs.forEach(function (r) { r.t += ''; }); flush(); ctx.head = 0; continue; }
+        if (n === 'pre') { flush(); ctx.pre = true; await walk(c, g); flush(); ctx.pre = false; continue; }
+        if (n === 'li') {
+          flush();
+          var par = c.parentNode, sib = kids(par, 'li').indexOf(c), old = ctx.ind;
+          ctx.mark = par.localName === 'ol' ? (+(c.getAttribute('value') || 0) || (+(par.getAttribute('start') || 1) + sib)) + '.' : '•';
+          if (par.localName === 'ol' && par.getAttribute('type') && par.getAttribute('type') !== '1') ctx.mark = numText(parseInt(ctx.mark, 10), { a: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman' }[par.getAttribute('type')]) + '.';
+          var depth = 0;
+          for (var q = par; q && q !== root; q = q.parentNode) if (/^[uo]l$/.test(q.localName)) depth++;
+          ctx.ind = Math.max(0, depth - 1);
+          await walk(c, g);
+          flush();
+          ctx.ind = old; ctx.mark = '';
+          continue;
+        }
+        if (BLOCK.test(n)) { flush(); await walk(c, g); flush(); }
+        else await walk(c, g);
+      }
+    }
+    async function table(t, f) {
+      var trs = [], rows = [];
+      (function find(el) { kids(el).forEach(function (c) { var n = c.localName.toLowerCase(); if (n === 'tr') trs.push(c); else if (/^(thead|tbody|tfoot)$/.test(n)) find(c); }); })(t);
+      var layout = all(t, 'table').length > 0 || trs.every(function (r) { return kids(r).length < 2; });
+      if (kid(t, 'caption')) out.push.apply(out, await htmlBlocks(kid(t, 'caption'), getImg));
+      for (var i = 0; i < trs.length; i++) {
+        var cs = kids(trs[i]).filter(function (c) { return /^t[dh]$/i.test(c.localName); }), row = [];
+        for (var k = 0; k < cs.length; k++) {
+          var b = await htmlBlocks(cs[k], getImg);
+          if (layout) out.push.apply(out, b);
+          else row.push({ cs: Math.min(1000, +(cs[k].getAttribute('colspan') || 1) || 1), rs: Math.min(1000, +(cs[k].getAttribute('rowspan') || 1) || 1), blocks: b });
+        }
+        rows.push(row);
+      }
+      if (!layout) out.push.apply(out, mkTable(rows));
+    }
+    await walk(root, {});
+    flush();
+    return out.filter(Boolean);
+  }
+
+  function dataImg(src) {
+    var m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(src);
+    if (!m) return null;
+    var s = m[2] ? atob(m[3].replace(/\s/g, '')) : decodeURIComponent(m[3]);
+    return makeImg(m[2] ? bin(s) : new TextEncoder().encode(s), 'img');
+  }
+  /* Pictures on the internet are not loaded: opening a file must not send anything out. */
+  async function noImg(src) { try { return dataImg(src); } catch (e) { return null; } }
+
+  async function readHtml(text, getImg) {
+    var d = new DOMParser().parseFromString(text, 'text/html');
+    return { pages: splitPages([{ blocks: await htmlBlocks(d.body, getImg || noImg) }]) };
+  }
+
+  /* ---------- e-books: .epub, .fb2 ---------- */
+  async function readEpub(zip) {
+    var c = await zip.xml('META-INF/container.xml'), opf = all(c, 'rootfile')[0].getAttribute('full-path'), x = await zip.xml(opf), items = {}, pages = [], getImg = imgStore(zip);
+    if (zip.has('META-INF/encryption.xml') && /content\.|xhtml|\.html/i.test(await zip.text('META-INF/encryption.xml'))) throw new UserError('Sách này bị khóa bản quyền (DRM) nên không đọc được.');
+    all(x, 'item').forEach(function (i) { items[i.getAttribute('id')] = resolvePath(opf, decodeURIComponent(i.getAttribute('href') || '')); });
+    var spine = all(x, 'itemref');
+    for (var i = 0; i < spine.length; i++) {
+      setStatus('Đang đọc chương ' + (i + 1) + ' / ' + spine.length + '…');
+      var path = items[spine[i].getAttribute('idref')], t = path && await zip.text(path);
+      if (!t) continue;
+      var d = new DOMParser().parseFromString(t, 'application/xhtml+xml');
+      if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(t, 'text/html');
+      var b = await htmlBlocks(all(d, 'body')[0] || d.documentElement, async function (src) {
+        if (/^data:/.test(src)) return noImg(src);
+        return /^[a-z]+:/i.test(src) ? null : getImg(resolvePath(path, decodeURIComponent(src.split('#')[0])));
+      });
+      if (b.length) pages.push({ blocks: b });
+    }
+    return { pages: splitPages(pages) };
+  }
+
+  async function readFb2(text) {
+    var x = parseXml(text), bins = {}, pages = [];
+    all(x, 'binary').forEach(function (b) { bins[b.getAttribute('id')] = b; });
+    var bodies = all(x, 'body');
+    for (var i = 0; i < bodies.length; i++) pages.push({ blocks: await htmlBlocks(bodies[i], async function (src) { var b = bins[src.replace(/^#/, '')]; return b ? makeImg(bin(atob(b.textContent.replace(/\s/g, ''))), '') : null; }) });
+    return { pages: splitPages(pages) };
+  }
+
+  /* ---------- mail: .eml .mht, and Outlook .msg ---------- */
+  function bin(s) { var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function latin(u) { var out = []; for (var i = 0; i < u.length; i += 8192) out.push(String.fromCharCode.apply(null, u.subarray(i, i + 8192))); return out.join(''); }
+  function byCharset(u, cs) { if (cs) { try { return new TextDecoder(cs).decode(u); } catch (e) {} } return decodeText(u); }
+  function unQp(s) { return s.replace(/=\r?\n/g, '').replace(/=([0-9A-Fa-f]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }); }
+  function mimeWords(s) {
+    return s.replace(/(=\?[^?]+\?[bq]\?[^?]*\?=)\s+(?==\?)/gi, '$1').replace(/=\?([^?*]+)(?:\*[^?]*)?\?([bq])\?([^?]*)\?=/gi, function (m, cs, enc, t) {
+      try { return byCharset(bin(/b/i.test(enc) ? atob(t) : unQp(t.replace(/_/g, ' '))), cs); } catch (e) { return m; }
+    });
+  }
+
+  function mimeParse(s) {
+    var cut = /\r?\n\r?\n/.exec(s), head = cut ? s.slice(0, cut.index) : s, body = cut ? s.slice(cut.index + cut[0].length) : '', h = {};
+    head.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/).forEach(function (l) { var m = /^([\w-]+):\s*(.*)$/.exec(l); if (m && !h[m[1].toLowerCase()]) h[m[1].toLowerCase()] = m[2]; });
+    var ct = h['content-type'] || 'text/plain', part = { h: h, type: ct.split(';')[0].trim().toLowerCase(), parts: [] };
+    var b = /boundary\s*=\s*(?:"([^"]+)"|([^\s;]+))/i.exec(ct), cs = /charset\s*=\s*"?([^\s";]+)/i.exec(ct);
+    var nm = /(?:file)?name\*?\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec((h['content-disposition'] || '') + ';' + ct);
+    part.name = nm ? mimeWords(nm[1] || nm[2]).replace(/^utf-8''(.*)$/i, function (m, x) { try { return decodeURIComponent(x); } catch (e) { return x; } }) : '';
+    part.cs = cs && cs[1];
+    if (/^multipart\//.test(part.type) && b) {
+      var pieces = ('\n' + body).split('\n--' + (b[1] || b[2]));
+      pieces.slice(1).forEach(function (p) { if (!/^--/.test(p)) part.parts.push(mimeParse(p.replace(/^[^\n]*\n/, '').replace(/\r?$/, ''))); });
+    } else {
+      var enc = (h['content-transfer-encoding'] || '').trim().toLowerCase();
+      part.bytes = function () { try { return bin(enc === 'base64' ? atob(body.replace(/[^A-Za-z0-9+\/=]/g, '')) : enc === 'quoted-printable' ? unQp(body) : body); } catch (e) { return new Uint8Array(0); } };
+    }
+    return part;
+  }
+
+  async function mailPages(heads, html, text, files, getImg) {
+    var blocks = [];
+    if (heads.subject) blocks.push(heading(heads.subject, 1));
+    [['From', heads.from], ['To', heads.to], ['Cc', heads.cc], ['Date', heads.date], ['Attachments', files.join(', ')]].forEach(function (p) { if (p[1]) blocks.push(mkText('p', [{ t: p[0] + ': ', b: true }, { t: p[1] }])); });
+    if (html) blocks = blocks.concat(await htmlBlocks(new DOMParser().parseFromString(html, 'text/html').body, getImg));
+    else if (text) text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).forEach(function (p) { blocks.push(plain(p, { pre: true })); });
+    return { pages: splitPages([{ blocks: blocks.filter(Boolean) }]) };
+  }
+
+  async function readMail(u, isMht) {
+    var root = mimeParse(latin(u)), html = null, text = null, files = [], byId = {};
+    (function walk(p) {
+      p.parts.forEach(walk);
+      if (p.parts.length || !p.bytes) return;
+      if (p.h['content-id']) byId['cid:' + p.h['content-id'].replace(/[<>\s]/g, '')] = p;
+      if (p.h['content-location']) byId[p.h['content-location'].trim()] = p;
+      var att = /^\s*attachment/i.test(p.h['content-disposition'] || '');
+      if (p.type === 'text/html' && !html && !att) html = p;
+      else if (p.type === 'text/plain' && !text && !att) text = p;
+      else if (p.name && !isMht && (att || !p.h['content-id'])) files.push(p.name);
+    })(root);
+    var base = html && html.h['content-location'] || '';
+    function dec(p) { return p && byCharset(p.bytes(), p.cs); }
+    var H = {};
+    if (!isMht) ['subject', 'from', 'to', 'cc', 'date'].forEach(function (k) { var v = root.h[k]; if (v) H[k] = mimeWords(/[\x80-\xff]/.test(v) ? decodeText(bin(v)) : v); });
+    return mailPages(H, dec(html), dec(text), files, async function (src) {
+      if (/^data:/.test(src)) return noImg(src);
+      var p = byId[src] || byId[decodeURIComponent(src)];
+      if (!p && base) { try { p = byId[new URL(src, base).href]; } catch (e) {} }
+      return p ? makeImg(p.bytes(), '') : null;
+    });
+  }
+
+  async function readMsg(cfb) {
+    function str(id, base) {
+      var w = cfb.bytes((base || '') + '__substg1.0_' + id + '001F'), a = !w && cfb.bytes((base || '') + '__substg1.0_' + id + '001E');
+      return (w ? new TextDecoder('utf-16le').decode(w) : a ? decodeText(a) : '').replace(/\0+$/, '');
+    }
+    var hb = cfb.bytes('__substg1.0_10130102'), html = hb ? decodeText(hb) : str('1013'), text = str('1000'), files = [], byId = {};
+    cfb.names.forEach(function (n) {
+      var m = /^(__attach_version1\.0_#[0-9A-F]+)$/i.exec(n);
+      if (!m) return;
+      var b = m[1] + '/', cid = str('3712', b);
+      if (cid) byId['cid:' + cid] = b;
+      if (!cid || !html) files.push(str('3707', b) || str('3704', b) || str('3001', b));
+    });
+    var from = str('0C1A'), mail = str('5D01') || str('0C1F'), date = /^Date:\s*(.+)$/im.exec(str('007D'));
+    if (!html && !text) {
+      var rtf = cfb.bytes('__substg1.0_10090102');
+      if (rtf) throw new UserError('Email này lưu nội dung ở dạng riêng của Outlook. Hãy mở bằng Outlook và lưu lại dạng .eml, .html hoặc PDF.');
+    }
+    return mailPages({ subject: str('0037'), from: from + (mail && mail !== from ? ' <' + mail + '>' : ''), to: str('0E04'), cc: str('0E03'), date: date && date[1] }, html, text, files.filter(Boolean), async function (src) {
+      var b = byId[src], d = b && cfb.bytes(b + '__substg1.0_37010102');
+      return d ? makeImg(d, '') : noImg(src);
+    });
+  }
+
+  /* ---------- RTF ---------- */
+  var CHARSET = { 0: 1252, 77: 10000, 128: 932, 129: 949, 134: 936, 136: 950, 161: 1253, 162: 1254, 163: 1258, 177: 1255, 178: 1256, 186: 1257, 204: 1251, 222: 874, 238: 1250 };
+  function codepage(n) {
+    var map = { 932: 'shift_jis', 936: 'gb18030', 949: 'euc-kr', 950: 'big5', 874: 'windows-874', 10000: 'macintosh', 10007: 'x-mac-cyrillic', 65001: 'utf-8', 866: 'ibm866', 20866: 'koi8-r', 28592: 'iso-8859-2', 28595: 'iso-8859-5' };
+    try { return new TextDecoder(map[n] || 'windows-' + n); } catch (e) { return new TextDecoder('windows-1252'); }
+  }
+
+  function readRtf(u) {
+    var s = latin(u), re = /\\([a-zA-Z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\([^a-zA-Z])|([{}])|[\r\n]+|([^\\{}\r\n]+)/g, m;
+    var ansi = 1252, fonts = {}, styles = {}, pages = [[]], hf = [], defFont = 0;
+    var g = { dest: 'body', uc: 1 }, stack = [], skip = 0, bytes = [], bytesFont;
+    var runs = [], para = {}, cell = [], row = [], rows = [], pict = null, newDest = false;
+    var SKIP = /^(stylesheet|colortbl|info|listtable|listoverridetable|revtbl|rsidtbl|generator|themedata|colorschememapping|latentstyles|datastore|xmlnstbl|fldinst|bkmkstart|bkmkend|nonshppict|annotation|atnid|atnauthor|atrfstart|atrfend|atndate|atnref|atntime|atnicn|objdata|objclass|filetbl|pntext|pn|pnseclvl|template|private|xe|tc|sp|picprop|blipuid|blipupi|datafield|formfield|mmathPr|wgrffmtfilter|ftnsep|ftnsepc|ftncn|aftnsep|aftnsepc|aftncn|passwordhash|falt|panose|userprops|docvar|do|shprslt)$/;
+
+    function flushBytes() {
+      if (!bytes.length) return;
+      var f = fonts[bytesFont] || {}, t = codepage(f.cp || ansi).decode(new Uint8Array(bytes));
+      bytes = [];
+      put(f.name && /^(symbol|wingdings)/i.test(f.name) ? symText(f.name, Array.from(latinBytes(t, f)).join('')) : t);
+    }
+    function latinBytes(t) { return t; }
+    function put(t) {
+      if (g.dest === 'fonttbl') { if (fonts.cur !== undefined) { var f = fonts[fonts.cur]; f.name = (f.name || '') + t; if (/;/.test(t)) f.name = f.name.replace(/;.*$/, ''); } return; }
+      if (g.dest === 'styles') { return; }
+      if (g.dest === 'pict') { if (pict) pict.hex.push(t); return; }
+      if (g.dest !== 'body' && g.dest !== 'hf' && g.dest !== 'note') return;
+      if (g.v || g.del) return;
+      runs.push({ t: t, b: g.b, i: g.i, u: g.ul, s: g.strike, sup: g.sup, sub: g.sub });
+    }
+    function text(t) {
+      flushBytes();
+      if (skip) { var n = Math.min(skip, t.length); t = t.slice(n); skip -= n; }
+      if (!t) return;
+      var f = fonts[g.f === undefined ? defFont : g.f];
+      put(g.dest !== 'fonttbl' && f && /^symbol$/i.test((f.name || '').trim()) ? symText('Symbol', t) : t);
+    }
+    function target() { return g.dest === 'hf' ? hf : para.tbl ? cell : pages[pages.length - 1]; }
+    function endPara() {
+      flushBytes();
+      var lvl = para.lvl !== undefined && para.lvl < 9 ? Math.min(3, para.lvl + 1) : styles[para.s] || 0;
+      var b = mkText(lvl ? 'h' : 'p', runs, lvl ? { level: lvl } : { ind: para.ilvl || 0, al: para.al });
+      runs = [];
+      if (!para.tbl && g.dest === 'body' && rows.length) endTable();
+      if (para.brk && !para.tbl && g.dest === 'body' && pages[pages.length - 1].length) pages.push([]);
+      if (b) target().push(b);
+    }
+    function endTable() { var t = mkTable(rows); rows = []; pages[pages.length - 1].push.apply(pages[pages.length - 1], t); }
+    function endCell() { para.tbl = true; endPara(); row.push({ cs: 1, rs: 1, blocks: cell }); cell = []; }
+    function endPict() {
+      if (!pict) return;
+      var data = pict.bin || bin((pict.hex.join('').match(/[0-9a-fA-F]{2}/g) || []).map(function (h) { return String.fromCharCode(parseInt(h, 16)); }).join(''));
+      var im = makeImg(data, 'x.' + pict.kind);
+      pict = null;
+      if (data.length > 50) (para.tbl ? cell : pages[pages.length - 1]).push(mkImg(im));
+    }
+
+    /* Style names tell which paragraphs are headings. */
+    var ss = s.indexOf('{\\stylesheet');
+    if (ss >= 0) s.slice(ss, ss + 200000).replace(/\{\\s(\d+)[^{}]*?(?:\{[^{}]*\}[^{}]*?)*? ?(heading [1-9]|title);\}/gi, function (x, id, name) { styles[id] = /title/i.test(name) ? 1 : Math.min(3, +name.slice(8)); return x; });
+
+    while ((m = re.exec(s))) {
+      if (m[5] === '{') { flushBytes(); stack.push(g); g = Object.assign({}, g, { own: '' }); newDest = false; continue; }
+      if (m[5] === '}') {
+        flushBytes();
+        var was = g;
+        g = stack.pop() || g;
+        if (was.own === 'pict') endPict();
+        if (was.own === 'hf') { var keep = g; g = was; if (runs.length) endPara(); g = keep; runs = was.save; para = was.savePara; }
+        if (was.own === 'note') { var nr = runs; runs = was.save; if (runsText(nr).trim()) { runs.push({ t: ' [' }); runs = runs.concat(nr, [{ t: ']' }]); } }
+        skip = 0;
+        continue;
+      }
+      if (m[3] !== undefined) {
+        if (skip) { skip--; continue; }
+        if (g.dest === 'pict' || g.dest === 'skip') continue;
+        var fnt = g.dest === 'fonttbl' ? fonts.cur : g.f === undefined ? defFont : g.f, fo = fonts[fnt], code = parseInt(m[3], 16);
+        if (g.dest !== 'fonttbl' && fo && /^(symbol|wingdings)$/i.test((fo.name || '').trim())) { flushBytes(); put(symChar(fo.name.trim(), code)); continue; }
+        if (bytesFont !== fnt) flushBytes();
+        bytesFont = fnt;
+        bytes.push(code);
+        continue;
+      }
+      if (m[6] !== undefined) {
+        if (g.dest === 'skip') continue;
+        if (/[\x80-\xff]/.test(m[6])) { bytesFont = g.f === undefined ? defFont : g.f; for (var bi = 0; bi < m[6].length; bi++) bytes.push(m[6].charCodeAt(bi)); }
+        else text(m[6]);
+        continue;
+      }
+      if (m[4] !== undefined) {
+        if (m[4] === '*') { newDest = true; continue; }
+        if (g.dest === 'skip') continue;
+        if (skip) { skip--; continue; }
+        flushBytes();
+        if (m[4] === '~') put('\u00A0'); else if (m[4] === '_') put('‑'); else if (/[\\{}]/.test(m[4])) put(m[4]); else if (/[\r\n]/.test(m[4])) endPara();
+        continue;
+      }
+      var w = m[1], a = m[2] === undefined ? undefined : +m[2];
+      if (w === undefined) continue;
+      if (w === 'bin') { if (g.dest === 'pict' && pict) pict.bin = u.slice(re.lastIndex, re.lastIndex + a); re.lastIndex += Math.max(0, a || 0); continue; }
+      if (g.dest === 'skip') continue;
+      if (w === 'u') { flushBytes(); if (skip) { skip--; continue; } var cu = a < 0 ? a + 65536 : a; put(cu >= 0xF000 && cu <= 0xF0FF ? symText((fonts[g.f] || {}).name, String.fromCharCode(cu)) : String.fromCharCode(cu)); skip = g.uc; continue; }
+      if (w === 'uc') { g.uc = a; continue; }
+      flushBytes();
+      if (w === 'shppict' || w === 'shpinst' || w === 'shptxt' || w === 'upr' || w === 'ud') { newDest = false; continue; }
+      if (w === 'pict') { g.dest = g.own = 'pict'; pict = { hex: [], kind: '' }; newDest = false; continue; }
+      if (w === 'fonttbl') { g.dest = 'fonttbl'; continue; }
+      if (/^(header|footer)[lrf]?$/.test(w)) { g.dest = g.own = 'hf'; g.save = runs; g.savePara = para; runs = []; para = {}; continue; }
+      if (w === 'footnote') { g.dest = g.own = 'note'; g.save = runs; runs = []; continue; }
+      if (w === 'listtext') { newDest = false; continue; }
+      if (SKIP.test(w) || newDest) { g.dest = g.own = 'skip'; newDest = false; continue; }
+      if (g.dest === 'fonttbl') { if (w === 'f') { fonts.cur = a; fonts[a] = {}; } else if (w === 'fcharset' && fonts[fonts.cur]) fonts[fonts.cur].cp = CHARSET[a]; continue; }
+      if (g.dest === 'pict') { if (/^(pngblip|jpegblip|emfblip|wmetafile)$/.test(w)) pict.kind = w.replace('blip', '').replace('wmetafile', 'WMF').toUpperCase(); continue; }
+      var on = a !== 0;
+      switch (w) {
+        case 'ansicpg': ansi = a || 1252; break;
+        case 'mac': ansi = 10000; break;
+        case 'deff': defFont = a; break;
+        case 'f': g.f = a; break;
+        case 'b': g.b = on; break;
+        case 'i': g.i = on; break;
+        case 'ul': g.ul = on; break;
+        case 'ulnone': g.ul = false; break;
+        case 'strike': g.strike = on; break;
+        case 'super': g.sup = on; g.sub = false; break;
+        case 'sub': g.sub = on; g.sup = false; break;
+        case 'nosupersub': g.sup = g.sub = false; break;
+        case 'v': g.v = on; break;
+        case 'deleted': g.del = on; break;
+        case 'plain': g.b = g.i = g.ul = g.strike = g.sup = g.sub = g.v = g.del = false; g.f = defFont; break;
+        case 'pard': para = {}; break;
+        case 'intbl': para.tbl = true; break;
+        case 'pagebb': para.brk = on; break;
+        case 'outlinelevel': para.lvl = a; break;
+        case 's': para.s = a; break;
+        case 'ilvl': para.ilvl = a; break;
+        case 'qc': para.al = 'center'; break;
+        case 'qr': para.al = 'right'; break;
+        case 'par': case 'sect': if (g.dest === 'note') put('\n'); else { endPara(); if (w === 'sect' && pages[pages.length - 1].length) pages.push([]); } break;
+        case 'cell': endCell(); break;
+        case 'nestcell': put('\t'); break;
+        case 'nestrow': endPara(); break;
+        case 'row': if (row.length) rows.push(row); row = []; cell = []; break;
+        case 'page': if (runs.length) endPara(); if (rows.length) endTable(); if (pages[pages.length - 1].length) pages.push([]); break;
+        case 'tab': put('\t'); break;
+        case 'line': put('\n'); break;
+        case 'emdash': put('—'); break;
+        case 'endash': put('–'); break;
+        case 'bullet': put('•'); break;
+        case 'lquote': put('‘'); break;
+        case 'rquote': put('’'); break;
+        case 'ldblquote': put('“'); break;
+        case 'rdblquote': put('”'); break;
+        case 'emspace': case 'enspace': put(' '); break;
+      }
+    }
+    endPara();
+    if (row.length) rows.push(row);
+    if (rows.length) endTable();
+    hf = hf.filter(function (b) { return b.type !== 'img'; });
+    hf.forEach(function (b) { b.hf = true; b.type = 'p'; });
+    var res = splitPages(pages.filter(function (p) { return p.length; }).map(function (p) { return { blocks: p }; }));
+    res.forEach(function (p) { p.blocks = hf.concat(p.blocks); });
+    guessHeads(res);
+    return { pages: res };
+  }
+
+  /* ---------- Word 97-2003: .doc ---------- */
+  /* Pictures stored in the binary Office files: each one follows a small record header. */
+  function carvePictures(u) {
+    var out = [];
+    for (var i = 2; u && i + 60 < u.length; i++) {
+      if (u[i + 1] !== 0xF0 || !(u[i] === 0x1D || u[i] === 0x1E || u[i] === 0x2A)) continue;
+      var len = u[i + 2] | u[i + 3] << 8 | u[i + 4] << 16 | u[i + 5] << 24;
+      if (len < 100 || i + 6 + len > u.length) continue;
+      for (var skip = 17; skip <= 33; skip += 16) {
+        var at = i + 6 + skip;
+        if ((u[at] === 0xFF && u[at + 1] === 0xD8) || (u[at] === 0x89 && u[at + 1] === 0x50)) { out.push(makeImg(u.slice(at, i + 6 + len), '')); i += 5 + len; break; }
+      }
+    }
+    return out;
+  }
+
+  function sprms(u, from, to, fn) {
+    while (from + 2 <= to) {
+      var op = u[from] | u[from + 1] << 8, spra = op >> 13, n;
+      from += 2;
+      if (spra === 6) {
+        if (op === 0xD608) { n = (u[from] | u[from + 1] << 8) - 1; from += 2; }
+        else { n = u[from++]; if (op === 0xC615 && n === 255) n = u[from] * 4 + 1 + u[from + 1 + u[from] * 4] * 3 + 1; }
+      } else n = [1, 1, 2, 4, 2, 2, 0, 3][spra];
+      if (from + n > to) return;
+      fn(op, from, n);
+      from += n;
+    }
+  }
+
+  function readDoc(cfb) {
+    var W = cfb.bytes('WordDocument'), D = new DataView(W.buffer, W.byteOffset, W.byteLength);
+    var ver = D.getUint16(2, true), bits = D.getUint16(10, true);
+    if (bits & 0x100) throw new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.');
+    if (ver < 193) {                                             /* Word 6 and 95: text only */
+      var old = decodeText(W.slice(D.getUint32(24, true), D.getUint32(28, true)));
+      var bl = old.replace(/[\x13][^\x14\x15]*[\x14]|[\x13][^\x15]*\x15|[\x15\x01\x08]/g, '').replace(/\x07/g, '\t').replace(/\x0b/g, '\n').split(/[\r\f]/).map(function (t) { return plain(t); });
+      return { pages: splitPages([{ blocks: bl.filter(Boolean) }]), warn: 'File Word bản rất cũ (trước 1997), chỉ lấy được phần chữ.' };
+    }
+    var T = cfb.bytes(bits & 0x200 ? '1Table' : '0Table'), TD = new DataView(T.buffer, T.byteOffset, T.byteLength);
+    function fcLcb(off) { return { fc: D.getUint32(off, true), len: D.getUint32(off + 4, true) }; }
+
+    /* Pieces of text and where they lie in the file. */
+    var clx = fcLcb(0x1A2), p = clx.fc, end = clx.fc + clx.len, pcs = [];
+    while (p < end && T[p] === 1) p += 3 + TD.getUint16(p + 1, true);
+    if (T[p] !== 2) throw new Error('clx');
+    var plen = TD.getUint32(p + 1, true), n = (plen - 4) / 12, q = p + 5;
+    for (var i = 0; i < n; i++) {
+      var f = TD.getUint32(q + (n + 1) * 4 + i * 8 + 2, true), c0 = TD.getUint32(q + i * 4, true), c1 = TD.getUint32(q + i * 4 + 4, true);
+      pcs.push({ c0: c0, c1: c1, one: !!(f & 0x40000000), fc: f & 0x40000000 ? (f & 0x3FFFFFFF) >> 1 : f });
+    }
+    var cp1252 = new TextDecoder('windows-1252');
+
+    /* Formatting pages (FKP): sorted lists of [from, to, position of the properties]. */
+    function fkps(off, isPara) {
+      var r = fcLcb(off), cnt = (r.len - 4) / 8, out = [];
+      for (var k = 0; k < cnt; k++) {
+        var pg = (TD.getUint32(r.fc + (cnt + 1) * 4 + k * 4, true) & 0x3FFFFF) * 512;
+        if (pg + 512 > W.length) continue;
+        var m = W[pg + 511];
+        for (var j = 0; j < m; j++) {
+          var b = W[pg + (m + 1) * 4 + j * (isPara ? 13 : 1)] * 2;
+          out.push([D.getUint32(pg + j * 4, true), D.getUint32(pg + j * 4 + 4, true), b ? pg + b : 0]);
+        }
+      }
+      return out.sort(function (a, b) { return a[0] - b[0]; });
+    }
+    var papx = fkps(0x102, true), chpx = fkps(0xFA, false);
+    function find(list, fc) {
+      var lo = 0, hi = list.length - 1;
+      while (lo <= hi) { var mid = (lo + hi) >> 1; if (fc < list[mid][0]) hi = mid - 1; else if (fc >= list[mid][1]) lo = mid + 1; else return list[mid]; }
+      return null;
+    }
+
+    /* Fonts, only to know which one is Symbol. */
+    var fonts = [], ff = fcLcb(0x112);
+    if (ff.len > 4) for (var fp = ff.fc + 4, fe = ff.fc + ff.len; fp < fe; fp += T[fp] + 1) {
+      var fn = '';
+      for (var fq = fp + 40; fq + 1 < fp + T[fp] + 1; fq += 2) { var ch = TD.getUint16(fq, true); if (!ch) break; fn += String.fromCharCode(ch); }
+      fonts.push(fn);
+    }
+
+    function papProps(o, u, from, to) {
+      sprms(u, from, to, function (op, at) {
+        if (op === 0x2416) o.tbl = u[at]; else if (op === 0x2417) o.ttp = u[at];
+        else if (op === 0x2640) o.lvl = u[at]; else if (op === 0x260A) o.ilvl = u[at];
+        else if (op === 0x460B) o.ilfo = u[at] | u[at + 1] << 8;
+        else if (op === 0x2407) o.brk = u[at];
+        else if (op === 0x6649) o.tap = u[at];
+        else if (op === 0x2461 || op === 0x2403) o.al = u[at] === 1 ? 'center' : u[at] === 2 ? 'right' : '';
+      });
+      return o;
+    }
+    function chpProps(o, u, from, to) {
+      sprms(u, from, to, function (op, at) {
+        var v = u[at];
+        if (op === 0x0835) o.b = v === 1 || (v === 0x81 && !o.b) || (v === 0x80 && o.b);
+        else if (op === 0x0836) o.i = v === 1 || (v === 0x81 && !o.i) || (v === 0x80 && o.i);
+        else if (op === 0x083C) o.hide = v === 1; else if (op === 0x0800) o.del = v === 1; else if (op === 0x0837) o.s = v === 1;
+        else if (op === 0x2A3E) o.u = v > 0; else if (op === 0x2A48) { o.sup = v === 1; o.sub = v === 2; }
+        else if (op === 0x083B) o.caps = v === 1;
+        else if (op === 0x4A4F) o.font = v | u[at + 1] << 8;
+        else if (op === 0x6A09) o.sym = [v | u[at + 1] << 8, u[at + 2] | u[at + 3] << 8];
+      });
+      return o;
+    }
+
+    /* Style sheet: built-in number, parent, and paragraph and character properties. */
+    var styles = [], sh = fcLcb(0xA2);
+    if (sh.len) {
+      var hs = TD.getUint16(sh.fc, true), baseLen = TD.getUint16(sh.fc + 4, true), sp = sh.fc + 2 + hs;
+      while (sp + 2 <= sh.fc + sh.len) {
+        var cb = TD.getUint16(sp, true), st = null;
+        if (cb) {
+          var b0 = sp + 2, w1 = TD.getUint16(b0 + 2, true), w2 = TD.getUint16(b0 + 4, true);
+          st = { sti: TD.getUint16(b0, true) & 0xFFF, para: (w1 & 15) === 1, base: w1 >> 4, pap: null, chp: null };
+          var x = b0 + baseLen;
+          x += 2 + TD.getUint16(x, true) * 2 + 2;
+          for (var up = 0; up < (w2 & 15) && x + 2 <= b0 + cb; up++) {
+            if ((x - b0) & 1) x++;
+            var ul = TD.getUint16(x, true);
+            if (st.para && up === 0) st.pap = [x + 4, x + 2 + ul];
+            if ((st.para && up === 1) || (!st.para && up === 0)) st.chp = [x + 2, x + 2 + ul];
+            x += 2 + ul;
+          }
+        }
+        styles.push(st);
+        sp += 2 + cb;
+      }
+    }
+    function style(id) {
+      var s = styles[id];
+      if (!s) return { pap: {}, chp: {}, head: 0 };
+      if (!s.done) {
+        s.done = { pap: {}, chp: {}, head: 0 };
+        var par = s.base !== 0xFFF && s.base !== id ? style(s.base) : s.done;
+        var d = { pap: Object.assign({}, par.pap), chp: Object.assign({}, par.chp), head: s.sti >= 1 && s.sti <= 9 ? Math.min(3, s.sti) : s.sti === 62 ? 1 : par.head };
+        if (s.pap) papProps(d.pap, T, s.pap[0], s.pap[1]);
+        if (s.chp) chpProps(d.chp, T, s.chp[0], s.chp[1]);
+        s.done = d;
+      }
+      return s.done;
+    }
+
+    /* Lists. */
+    var lists = {}, lfos = [];
+    try {
+      var NFC = { 0: 'decimal', 1: 'upperRoman', 2: 'lowerRoman', 3: 'upperLetter', 4: 'lowerLetter', 22: 'decimalZero', 23: 'bullet', 58: 'russianLower', 59: 'russianUpper', 255: 'none' };
+      var pl = fcLcb(0x2E2), lf = fcLcb(0x2EA);
+      if (pl.len) {
+        var cnt = TD.getUint16(pl.fc, true), lp = pl.fc + 2 + cnt * 28;
+        for (i = 0; i < cnt; i++) {
+          var at = pl.fc + 2 + i * 28, L = { levels: [] };
+          lists[TD.getInt32(at, true)] = L;
+          for (var lv = 0, lvs = T[at + 26] & 1 ? 1 : 9; lv < lvs; lv++) {
+            var cChp = T[lp + 24], cPap = T[lp + 25], xs = lp + 28 + cPap + cChp, len = TD.getUint16(xs, true), tx = '';
+            for (var k = 0; k < len; k++) { var cc = TD.getUint16(xs + 2 + k * 2, true); tx += cc < 9 ? '%' + (cc + 1) : String.fromCharCode(cc); }
+            L.levels.push({ start: TD.getInt32(lp, true), fmt: NFC[T[lp + 4]] || 'decimal', text: tx, legal: !!(T[lp + 5] & 4) });
+            lp = xs + 2 + len * 2;
+          }
+        }
+      }
+      if (lf.len) for (i = 0; i < TD.getUint32(lf.fc, true); i++) lfos.push(TD.getInt32(lf.fc + 4 + i * 16, true));
+    } catch (e) { lists = {}; }
+
+    /* Read characters from..to into blocks; onPage is called at every page break. */
+    function read(from, to, onPage) {
+      var out = [], runs = [], cell = [], row = [], rows = [], fields = [], lastRun = null, props = {}, noteNo = 0;
+      function papAt(fc) {
+        var r = find(papx, fc), o = { istd: 0 };
+        if (r && r[2]) {
+          var a = r[2], len = W[a] ? W[a] * 2 - 1 : W[a + 1] * 2, s = W[a] ? a + 1 : a + 2;
+          o.istd = D.getUint16(s, true);
+          var base = style(o.istd);
+          return Object.assign(papProps(Object.assign({}, base.pap), W, s + 2, s + len), { head: base.head, istd: o.istd });
+        }
+        return Object.assign(o, style(0).pap);
+      }
+      function chpAt(fc) {
+        if (lastRun && fc >= lastRun[0] && fc < lastRun[1]) return props;
+        lastRun = find(chpx, fc) || [fc, fc + 1, 0];
+        props = lastRun[2] ? chpProps({}, W, lastRun[2] + 1, lastRun[2] + 1 + W[lastRun[2]]) : {};
+        return props;
+      }
+      function add(t, c) {
+        var l = runs[runs.length - 1];
+        if (c.caps) t = t.toUpperCase();
+        if (l && l.c0 === c) l.t += t; else runs.push({ t: t, b: c.b, i: c.i, u: c.u, s: c.s, sup: c.sup, sub: c.sub, c0: c });
+      }
+      function endTable() { if (rows.length) { out.push.apply(out, mkTable(rows)); rows = []; } }
+      function endPara(pr, dest) {
+        var lvl = pr.lvl !== undefined && pr.lvl < 9 ? Math.min(3, pr.lvl + 1) : pr.head || 0, has = runsText(runs).trim(), ind = 0;
+        var sb = style(pr.istd).chp.b;
+        if (sb) runs.forEach(function (r) { if (r.b === undefined) r.b = true; });
+        if (has && pr.ilfo && pr.ilfo <= lfos.length && lists[lfos[pr.ilfo - 1]]) {
+          var mk = nextNumber(lists[lfos[pr.ilfo - 1]], pr.ilvl || 0);
+          if (mk) { runs.unshift({ t: mk + ' ', b: lvl > 0 }); ind = pr.ilvl || 0; }
+        }
+        var b = mkText(lvl ? 'h' : 'p', runs, lvl ? { level: lvl } : { ind: ind, al: pr.al });
+        runs = [];
+        if (b) dest.push(b);
+      }
+      pcs.forEach(function (pc) {
+        var a = Math.max(from, pc.c0), z = Math.min(to, pc.c1);
+        for (var cp = a; cp < z; cp++) {
+          var fc = pc.fc + (cp - pc.c0) * (pc.one ? 1 : 2);
+          if (fc + 1 >= W.length) return;
+          var code = pc.one ? W[fc] : W[fc] | W[fc + 1] << 8;
+          if (code === 0x13) { fields.push(true); continue; }
+          if (code === 0x14) { fields[fields.length - 1] = false; continue; }
+          if (code === 0x15) { fields.pop(); continue; }
+          if (code === 13 || code === 7 || code === 12) {
+            var pr = papAt(fc);
+            if (code === 12) { endPara(pr, out); endTable(); if (onPage) { onPage(out); out = []; } continue; }
+            if (pr.tbl) {
+              if (pr.brk && !rows.length && !cell.length && !row.length && onPage && out.length) { onPage(out); out = []; }
+              if (code === 7 && pr.ttp) { runs = []; if (row.length) rows.push(row); row = []; cell = []; }
+              else { endPara(pr, cell); if (code === 7) { row.push({ cs: 1, rs: 1, blocks: cell }); cell = []; } }
+            } else {
+              endTable();
+              if (pr.brk && onPage && out.length) { onPage(out); out = []; }
+              endPara(pr, out);
+            }
+            continue;
+          }
+          if (fields.indexOf(true) >= 0) continue;
+          var c = chpAt(fc);
+          if (c.hide || c.del) continue;
+          if (c.sym) { add(symChar(fonts[c.sym[0]], c.sym[1]), c); continue; }
+          if (code === 2) { add('[' + (++noteNo) + ']', Object.assign({}, c, { sup: true })); continue; }
+          if (code === 11) add('\n', c); else if (code === 9) add('\t', c); else if (code === 30) add('‑', c);
+          else if (code >= 32) {
+            var t = pc.one && code >= 128 ? cp1252.decode(W.subarray(fc, fc + 1)) : String.fromCharCode(code);
+            add((code >= 0xF000 && code <= 0xF0FF) || /^symbol$/i.test(fonts[c.font] || '') ? symText(fonts[c.font], t) : t, c);
+          }
+        }
+      });
+      if (runs.length) endPara({ istd: 0 }, out);
+      if (row.length) rows.push(row);
+      endTable();
+      return out;
+    }
+
+    var pages = [], cc = [0x4C, 0x50, 0x54, 0x58, 0x5C, 0x60, 0x64].map(function (o) { return D.getUint32(o, true); }), pos = cc[0];
+    var last = read(0, cc[0], function (b) { if (b.length) pages.push({ blocks: b }); });
+    if (last.length) pages.push({ blocks: last });
+    [['Chú thích cuối trang trong file:', 1], ['', 2], ['', 3], ['', 4], ['Chú thích cuối tài liệu:', 5], ['Chữ trong khung (text box):', 6]].forEach(function (s) {
+      if (s[0] && cc[s[1]] > 1) {
+        var bl = read(pos, pos + cc[s[1]]).filter(Boolean);
+        if (bl.length) pages.push({ blocks: [plain(s[0], { ui: true })].concat(bl) });
+      }
+      pos += cc[s[1]];
+    });
+    var pics = carvePictures(cfb.bytes('Data')).concat(carvePictures(W)), seen = {};
+    pics = pics.filter(function (im) { var k = im.blob && im.blob.size + 'x' + im.w; if (!k || seen[k]) return false; seen[k] = 1; return true; }).map(mkImg);
+    pages = splitPages(pages);
+    if (pics.length) pages.push({ blocks: (blocksText([].concat.apply([], pages.map(function (x) { return x.blocks; }))).trim() ? [heading('Hình trong file', 3)] : []).concat(pics) });
+    guessHeads(pages);
+    return { pages: pages, warn: pics.length ? 'Với file .doc cũ, hình được gom xuống cuối văn bản.' : '' };
+  }
+
+  /* ---------- PowerPoint 97-2003: .ppt ---------- */
+  function readPpt(cfb) {
+    var P = cfb.bytes('PowerPoint Document'), V = new DataView(P.buffer, P.byteOffset, P.byteLength), cu = cfb.bytes('Current User');
+    function rec(o) { return { ver: P[o] & 15, inst: V.getUint16(o, true) >> 4, type: V.getUint16(o + 2, true), at: o + 8, end: Math.min(P.length, o + 8 + V.getUint32(o + 4, true)) }; }
+    function each(r, fn) { for (var o = r.at; o + 8 <= r.end;) { var c = rec(o); fn(c); o = Math.max(c.end, o + 8); } }
+    /* Where each part lies: newer edits come first and win. */
+    var where = {}, docId = 0, ue = new DataView(cu.buffer, cu.byteOffset).getUint32(16, true);
+    if (new DataView(cu.buffer, cu.byteOffset).getUint32(12, true) === 0xF3D1C4DF) throw new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.');
+    for (var g = 0; ue && g < 1000; g++) {
+      var u = rec(ue);
+      if (u.type !== 0x0FF5) break;
+      docId = docId || V.getUint32(u.at + 16, true);
+      var d = rec(V.getUint32(u.at + 12, true));
+      for (var o = d.at; o + 4 <= d.end;) {
+        var w = V.getUint32(o, true), id = w & 0xFFFFF, n = w >>> 20;
+        o += 4;
+        for (var k = 0; k < n; k++, o += 4) if (where[id + k] === undefined) where[id + k] = V.getUint32(o, true);
+      }
+      ue = V.getUint32(u.at + 8, true);
+    }
+    function atomText(r) {
+      var t = '';
+      if (r.type === 0x0FA0) t = new TextDecoder('utf-16le').decode(P.subarray(r.at, r.end));
+      else if (r.type === 0x0FA8) t = new TextDecoder('windows-1252').decode(P.subarray(r.at, r.end));
+      return t;
+    }
+    function lines(t, title) {
+      t = t.replace(/\v/g, title ? ' ' : '\n');
+      if (title) return [heading(t.replace(/\r/g, ' ').trim(), 2)];
+      return t.split('\r').map(function (x) { return plain(symText('', x)); });
+    }
+    var slides = [];
+    each(rec(where[docId]), function (c) {
+      if (c.type !== 0x0FF0 || c.inst !== 0) return;
+      var cur = null, kind = 0;
+      each(c, function (a) {
+        if (a.type === 0x03F3) { cur = { ref: V.getUint32(a.at, true), blocks: [] }; slides.push(cur); }
+        else if (a.type === 0x0F9F) kind = V.getUint32(a.at, true);
+        else if (cur && (a.type === 0x0FA0 || a.type === 0x0FA8)) cur.blocks.push.apply(cur.blocks, lines(atomText(a), kind === 0 || kind === 6));
+      });
+    });
+    slides.forEach(function (s) {
+      if (where[s.ref] === undefined) return;
+      var kind = 4;
+      (function walk(r) {
+        each(r, function (c) {
+          if (c.type === 0x0F9F) kind = V.getUint32(c.at, true);
+          else if (c.type === 0x0FA0 || c.type === 0x0FA8) s.blocks.push.apply(s.blocks, lines(atomText(c), kind === 0 || kind === 6));
+          else if (c.ver === 15) walk(c);
+        });
+      })(rec(where[s.ref]));
+    });
+    var pages = slides.map(function (s, i) {
+      var b = s.blocks.filter(Boolean);
+      b.sort(function (x, y) { return (y.type === 'h') - (x.type === 'h'); });
+      return { blocks: b, label: 'SLIDE ' + (i + 1) + ' / ' + slides.length };
+    });
+    var pics = carvePictures(cfb.bytes('Pictures')).map(mkImg);
+    if (pics.length) pages.push({ blocks: (pages.some(function (p) { return p.blocks.length; }) ? [heading('Hình trong file', 1)] : []).concat(pics), label: 'HÌNH TRONG FILE' });
+    return { pages: pages, warn: pics.length ? 'Với file .ppt cũ, hình được gom xuống cuối.' : '' };
+  }
+
+  /* ---------- pictures: photos, scans, fax ---------- */
+  async function readImage(bytes, mime) {
+    if (mime === 'image/tiff') {
+      await loadScript(JSD + 'pako@1.0.11/dist/pako.min.js');
+      await loadScript(JSD + 'utif2@4.1.0/UTIF.js');
+      var U = window.UTIF, ifds = U.decode(bytes.buffer).filter(function (f) { return f.t256 && f.t257; });
+      return { pages: ifds.map(function (f, i) {
+        var rx = f.t282 && f.t282[0], ry = f.t283 && f.t283[0];
+        return { label: 'TRANG ' + (i + 1) + ' / ' + ifds.length, blocks: [mkImg({
+          stretch: rx > 0 && ry > 0 && rx / ry < 5 && ry / rx < 5 ? rx / ry : 1,          /* fax pages have uneven resolution */
+          load: async function () {
+            if (!f.data) U.decodeImage(bytes.buffer, f, ifds);
+            var c = document.createElement('canvas');
+            c.width = f.width;
+            c.height = f.height;
+            c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(U.toRGBA8(f)), f.width, f.height), 0, 0);
+            f.data = null;
+            return c;
+          }
+        })] };
+      }) };
+    }
+    var blob = new Blob([bytes], { type: mime });
+    if (mime === 'image/heic') {
+      try { (await createImageBitmap(blob)).close(); }
+      catch (e) {
+        await loadScript(JSD + 'heic2any@0.0.4/dist/heic2any.min.js');
+        blob = await window.heic2any({ blob: blob, toType: 'image/jpeg', quality: 0.95 });
+        if (Array.isArray(blob)) blob = blob[0];
+      }
+    }
+    var img = { blob: blob };
+    (await decodeImg(img)).width;                                 /* fails here when the picture is damaged */
+    return { pages: [{ label: 'HÌNH 1 / 1', blocks: [mkImg(img)] }] };
+  }
+
+  /* ---------- which reader? decided by the content, the extension only helps ---------- */
+  async function readOther(bytes, name) {
+    var ext = (/\.([a-z0-9]+)$/i.exec(name) || ['', ''])[1].toLowerCase(), head = latin(bytes.subarray(0, 4096)), zip, cfb;
+    if (!bytes.length) throw new UserError('File này rỗng.');
+
+    if (/^PK\x03\x04/.test(head)) {
+      zip = await openZip(bytes);
+      if (zip.has('_rels/.rels')) {
+        var main = relOf(await rootRels(zip), 'officeDocument')[0];
+        var path = main ? main.path : ['word/document.xml', 'ppt/presentation.xml', 'xl/workbook.xml', 'xl/workbook.bin'].filter(zip.has)[0] || '';
+        if (/^word\//i.test(path) || /^(docx|docm|dotx|dotm)$/.test(ext) && path) return readDocx(zip, path);
+        if (/^ppt\//i.test(path)) return readPptx(zip, path);
+        if (/^xl\//i.test(path)) return readSheets(bytes, zip);
+      }
+      var mt = zip.has('mimetype') ? (await zip.text('mimetype')).trim() : '';
+      if (/epub/.test(mt) || zip.has('META-INF/container.xml') && /^epub$/.test(ext)) return readEpub(zip);
+      if (/opendocument/.test(mt) || zip.has('content.xml')) {
+        if (/manifest:encryption-data/.test(await zip.text('META-INF/manifest.xml') || '')) throw new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.');
+        if (/spreadsheet/.test(mt) || /^[of]ds$/.test(ext)) return readSheets(bytes, zip);
+        return readOdf(zip, /presentation|graphics/.test(mt));
+      }
+      if (zip.has('QuickLook/Preview.pdf')) return { pdf: await zip.bytes('QuickLook/Preview.pdf') };
+      if (/^(pages|numbers|key)$/.test(ext) || zip.has('Index/Document.iwa')) throw new UserError('File của Apple (Pages, Numbers, Keynote) dùng định dạng đóng. Hãy xuất sang PDF hoặc Word rồi mở lại.');
+      var fb = zip.names.filter(function (n) { return /\.fb2$/i.test(n); })[0];
+      if (fb) return readFb2(await zip.text(fb));
+      throw new UserError('Đây là file nén. Hãy giải nén rồi mở từng file bên trong.');
+    }
+
+    if (/^\xD0\xCF\x11\xE0/.test(head)) {
+      cfb = openCfb(bytes);
+      if (cfb.has('EncryptedPackage')) throw new UserError('File này đặt mật khẩu. Hãy mở khóa rồi thử lại.');
+      if (cfb.has('WordDocument')) return readDoc(cfb);
+      if (cfb.has('PowerPoint Document')) return readPpt(cfb);
+      if (cfb.has('Workbook') || cfb.has('Book')) return readSheets(bytes);
+      if (cfb.has('__properties_version1.0')) return readMsg(cfb);
+    }
+    if (/^\s*\{\\rtf/.test(head)) return readRtf(bytes);
+
+    var mime = imageMime(bytes);
+    if (mime) return readImage(bytes, mime);
+    if (/^(dbf|xlk|wk\d|wb\d|wq\d|qpw|slk|dif|sylk|prn|xlw|xlc)$/.test(ext) || /^\x09[\x00\x02\x04\x08]/.test(head)) return readSheets(bytes);
+
+    /* What is left is text, or something that cannot be read. */
+    var utf16 = /^(\xFF\xFE|\xFE\xFF)/.test(head), ctl = utf16 ? 0 : (head.match(/[\x00-\x08\x0E-\x1A\x1C-\x1F]/g) || []).length;
+    if (ctl > head.length * 0.01) return null;
+    var t = decodeText(bytes), top = t.slice(0, 4096);
+    if (/<\?mso-application progid="Excel|schemas-microsoft-com:office:spreadsheet"/.test(top) && /^\s*(\uFEFF)?<\?xml/.test(top)) return readSheets(bytes);
+    if (/<w:wordDocument|<pkg:package/.test(top)) return convertWord(parseXml(t), {}, null, {});
+    if (/<FictionBook/.test(top)) return readFb2(t);
+    if (/^(eml|mht|mhtml|mbs)$/.test(ext) || (/^(?:[\w-]+:.*\r?\n(?:[ \t].*\r?\n)*){2,}/.test(head) && /^(MIME-Version|Received|Return-Path|Message-ID):/im.test(head)))
+      return readMail(bytes, /^mht/.test(ext) || /multipart\/related/i.test(head) && !/^(To|Received):/im.test(head));
+    if (/^(csv|tsv|tab)$/.test(ext)) return readCsv(t, name, ext === 'tab' ? 'tsv' : ext);
+    if (/^(html?|xhtml|xht|shtml)$/.test(ext) || (/<(!doctype html|html|body|table)[\s>]/i.test(top) && !/^(js|ts|css|php|py|vue|jsx|tsx|txt|md|java|cs)$/.test(ext))) return readHtml(t);
+    return readText(t, ext);
+  }
+
+  async function rootRels(zip) {
+    var out = {}, x = await zip.xml('_rels/.rels');
+    all(x, 'Relationship').forEach(function (r) { out[r.getAttribute('Id')] = { type: r.getAttribute('Type').split('/').pop(), path: r.getAttribute('Target').replace(/^\//, '') }; });
+    return out;
+  }
+
+  /* ---------- open any file ---------- */
+  var busy = false;
+  async function openFile(file) {
+    if (!file || busy) return;
+    busy = true;
+    try {
+      stopOcr();
+      setStatus('Đang mở ' + file.name + '…');
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      if (latin(bytes.subarray(0, 1024)).indexOf('%PDF-') >= 0) { await openPdf(bytes, file.name); return; }
+      var got = await readOther(bytes, file.name);
+      if (got && got.pdf) { await openPdf(got.pdf, file.name); return; }
+      if (!got) {
+        setStatus('Không đọc được loại file này' + (/\.\w+$/.test(file.name) ? ' (' + /\.\w+$/.exec(file.name)[0] + ')' : '') + '. Hãy lưu file sang PDF hoặc Word bằng phần mềm đã tạo ra nó, rồi mở lại.', 'err');
+        return;
+      }
+      showDoc(got, file.name);
+    } catch (e) {
+      if (window.console) console.error(e);
+      setStatus(e && e.userMessage || 'Không đọc được file này, có thể file bị hỏng. Hãy thử mở bằng phần mềm gốc và lưu lại, hoặc xuất sang PDF.', 'err');
     } finally {
       busy = false;
     }
+  }
+
+  function resetFor() {
+    state.job = null;
+    state.docLang = '';
+    $('optLang').value = '';
+    $('ocrbar').hidden = true;
+    $('noteOcr').hidden = true;
+    imgUrls.forEach(function (im) { URL.revokeObjectURL(im.url); im.url = ''; });
+    imgUrls = [];
+  }
+
+  function showDoc(got, name) {
+    var made = docModel(got.pages), pages = made.pages;
+    if (!pages.length) pages.push({ n: 1, doc: true, native: [], lines: [], blocks: [], ocr: '', label: 'PHẦN 1 / 1' });
+    resetFor();
+    state.model = { pages: pages };
+    rebuildModel();
+    setDocLang(guessLang(pages.slice(0, 20).map(pageText).join(' ').slice(0, 200000)));
+    loadModel(state.model, { getPage: function (n) { return imagePage(pages[n - 1].src); } }, name);
+    var empty = !made.scans.length && !pages.some(function (p) { return p.native && p.native.length; });
+    setStatus((empty ? 'File này không có chữ nào.' : 'Đã đọc ' + name + '.') + (got.warn ? ' ' + got.warn : ''), empty ? 'err' : '');
+    if (made.scans.length) requestOcr(made.scans);
   }
 
   /* ---------- sample (own wording, not guideline text) ---------- */
@@ -1535,13 +3582,13 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
   });
   $('btnStop').addEventListener('click', stopOcr);
   $('btnOcrAll').addEventListener('click', function () {
-    if (state.model) redoOcr(state.model.pages);
+    if (state.model) redoOcr(state.model.pages.filter(canOcr));
   });
   $('optLang').addEventListener('change', function () {
     if (state.model) redoOcr(state.model.pages.filter(function (pg) { return pg.ocr; }));
   });
   $('btnSample').addEventListener('click', function () {
-    loadModel(sampleModel(), null, 'Đoạn mẫu (không phải file PDF của bạn)');
+    loadModel(sampleModel(), null, 'Đoạn mẫu (không phải file của bạn)');
     setStatus('Đang xem đoạn mẫu ngắn để thử chức năng dịch.');
   });
   $('optHF').addEventListener('change', function (e) {
